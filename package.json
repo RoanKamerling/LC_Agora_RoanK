@@ -1,0 +1,16 @@
+{
+  "name": "lc_agora_roank",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "build:github-pages": "vite build --base=/LC_Agora_RoanK/",
+    "preview": "vite preview --host 127.0.0.1",
+    "preview:github-pages": "vite preview --host 127.0.0.1 --base=/LC_Agora_RoanK/",
+    "test": "node --test powerpages-auth.test.js messaging.test.js assistant.test.js demo-profiles.test.js addressing.test.js focus-timer.test.js"
+  },
+  "devDependencies": {
+    "vite": "^8.4.1"
+  }
+}

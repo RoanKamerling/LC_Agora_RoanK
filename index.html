@@ -3,54 +3,98 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f5f4ec">
+    <meta name="theme-color" content="#f5f7ed">
     <meta name="description" content="Een groene, persoonlijke plek voor leren, challenges en groei bij LC Agora.">
     <title>Agora — groeien op jouw manier</title>
     <link rel="stylesheet" href="styles.css">
-    <script src="app.js" defer></script>
+    <script type="module" src="app.js"></script>
   </head>
   <body>
+    <a class="skip-link" href="#app">Ga naar hoofdinhoud</a>
     <div class="app-shell">
       <aside class="sidebar" id="sidebar">
-        <a class="brand" href="#" data-route="home" aria-label="Agora startpagina">
-          <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 48 48" fill="none"><path d="M24 5 8 25h10l-6 10h24l-7-10h10L24 5Z" fill="currentColor"/><path d="M24 31v12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
-          </span>
-          <span><strong>agora</strong><small>LC Agora</small></span>
-        </a>
-        <p class="nav-label">JOUW PLEK</p>
+        <button class="sidebar-close" id="sidebarClose" type="button" aria-label="Navigatiemenu sluiten">×</button>
         <nav class="primary-nav" aria-label="Hoofdnavigatie">
-          <a href="#" class="nav-link active" data-route="home"><span class="nav-icon">⌂</span> Overzicht</a>
-          <a href="#" class="nav-link" data-route="challenges"><span class="nav-icon">✳</span> Challenges <span class="nav-count">2</span></a>
-          <a href="#" class="nav-link" data-route="workshops"><span class="nav-icon">♧</span> Workshops</a>
-          <a href="#" class="nav-link" data-route="inspiration"><span class="nav-icon">✧</span> Inspiratie</a>
-          <a href="#" class="nav-link" data-route="agenda"><span class="nav-icon">▦</span> Agenda & taken</a>
-          <a href="#" class="nav-link" data-route="coaching"><span class="nav-icon">♡</span> Coach & feedback</a>
-          <a href="#" class="nav-link" data-route="messages"><span class="nav-icon">☏</span> Berichten <span class="nav-dot"></span></a>
-          <a href="#" class="nav-link" data-route="portfolio"><span class="nav-icon">◈</span> Groeiportfolio</a>
-        </nav>
-        <div class="sidebar-bottom">
-          <div class="coach-card">
-            <span class="coach-avatar">M</span>
-            <span><strong>Marit de Vries</strong><small>Jouw coach</small></span>
-            <span class="online-dot" aria-label="online"></span>
+          <div class="nav-overview-row">
+            <a href="#" class="nav-link active" data-route="home" aria-label="Overzicht" title="Overzicht"><span class="nav-icon" aria-hidden="true">⌂</span><span class="nav-link-label">Overzicht</span></a>
+            <button class="sidebar-toggle" id="menuToggle" type="button" aria-controls="sidebar" aria-expanded="true" aria-label="Navigatiemenu inklappen" title="Navigatiemenu inklappen"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="sidebar-expand-icon"><path d="M19 4v16M5 12h11m-4-4 4 4-4 4"/></g><g class="sidebar-collapse-icon"><path d="M5 4v16m14-8H8m4-4-4 4 4 4"/></g></svg></button>
           </div>
-          <button class="profile-button" type="button" aria-label="Profiel bekijken">
-            <span class="student-avatar">S</span>
-            <span><strong>Sam Jansen</strong><small>Leerling · Agora 2</small></span>
-            <span class="profile-chevron">⌄</span>
-          </button>
-        </div>
+          <a href="#" class="nav-link" data-route="challenges" aria-label="Challenges" title="Challenges"><span class="nav-icon" aria-hidden="true">✳</span><span class="nav-link-label">Challenges</span><span class="nav-count">2</span></a>
+          <a href="#" class="nav-link" data-route="workshops" aria-label="Workshops" title="Workshops"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="hammer-head" d="M3 4.7 6.2 1.5l5 5-3.2 3.2-1.2-1.2-2 2-2.2-2.2 2-2L3 4.7Z"/><path class="hammer-handle" d="m9 8.7 9.7 9.7"/><path d="M21 4a5 5 0 0 0-6.1 6.1l-8.6 8.6a1.8 1.8 0 1 0 2.5 2.5l8.6-8.6A5 5 0 0 0 23 6l-3.1 3.1-3-3L20 3Z"/></svg></span><span class="nav-link-label">Workshops</span></a>
+          <a href="#" class="nav-link" data-route="inspiration" aria-label="Inspiratie" title="Inspiratie"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 17h6M10 21h4m-5-6.5a7 7 0 1 1 6 0c-.5.4-1 1.2-1 2.5h-4c0-1.3-.5-2.1-1-2.5Z"/><path d="M12 1.5v2m7.1 1.4-1.4 1.4M22 12h-2M4.3 4.9l1.4 1.4M2 12h2"/></svg></span><span class="nav-link-label">Inspiratie</span></a>
+          <a href="#" class="nav-link" data-route="agenda" aria-label="Agenda" title="Agenda"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5.5 3.5v4M18.5 3.5v4M4.5 6h15A2.5 2.5 0 0 1 22 8.5v10a3.5 3.5 0 0 1-3.5 3.5h-13A3.5 3.5 0 0 1 2 18.5v-10A2.5 2.5 0 0 1 4.5 6Z"/><path d="M2.5 10h19"/><text class="agenda-icon-date" x="12" y="18" text-anchor="middle">12</text></svg></span><span class="nav-link-label">Agenda</span></a>
+          <a href="#" class="nav-link" data-route="coaching" aria-label="Coach & feedback" title="Coach & feedback"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3.5h8.5a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H7l-3 2V9.5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2Z"/><path d="M13 5h5.5a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H17l-2.5 1.8V11"/><circle cx="7" cy="15.5" r="2"/><circle cx="17" cy="15.5" r="2"/><path d="M2.5 22c.3-2.8 1.7-4.2 4.5-4.2s4.2 1.4 4.5 4.2m1-0.1c.3-2.7 1.7-4.1 4.5-4.1s4.2 1.4 4.5 4.1"/></svg></span><span class="nav-link-label">Coach & feedback</span></a>
+          <a href="#" class="nav-link" data-route="messages" aria-label="Berichten" title="Berichten"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.5 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-3.5 2 .7-4.5A7.2 7.2 0 0 1 3 12v-.5A7.5 7.5 0 0 1 10.5 4h2.5a7.5 7.5 0 0 1 7.5 7.5Z"/></svg></span><span class="nav-link-label">Berichten</span><span class="nav-dot" aria-hidden="true"></span></a>
+          <a href="#" class="nav-link" data-route="portfolio" aria-label="Groeiportfolio" title="Groeiportfolio"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21V9"/><path d="M12 16c-4 0-6-2.4-6-6.2 4 0 6 2.2 6 6.2Zm0-4c0-4 2.2-6.2 6-6.2 0 4-2 6.2-6 6.2Z"/><path d="M12 9c0-2.7 1.3-4.7 3.6-6"/><path d="M8 21h8"/></svg></span><span class="nav-link-label">Groeiportfolio</span></a>
+        </nav>
       </aside>
 
+      <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true" hidden></div>
       <main class="main-area">
         <header class="topbar">
-          <button class="mobile-menu" type="button" id="menuToggle" aria-label="Menu openen">☰</button>
-          <div class="breadcrumb"><span>LC Agora</span><span class="crumb-separator">/</span><strong id="pageLabel">Overzicht</strong></div>
+          <button class="mobile-menu" type="button" id="mobileMenuToggle" aria-controls="sidebar" aria-expanded="false" aria-label="Navigatiemenu openen" title="Navigatiemenu openen">☰</button>
           <div class="topbar-actions">
-            <span class="demo-badge"><span></span> Prototype</span>
-            <button class="icon-button notification-button" type="button" aria-label="Meldingen" aria-expanded="false" data-action="toggle-notifications">♧<i></i><span class="notification-count" id="notificationCount" hidden></span></button>
-            <button class="help-button" type="button" data-route="portfolio">? <span>Hulp</span></button>
+            <span class="account-name" id="accountName" hidden></span>
+            <label class="demo-profile-picker" id="demoProfilePicker" hidden for="demoProfileSelect">
+              <span id="profileRoleLabel">Leerling</span>
+              <select id="demoProfileSelect" aria-label="Demo-profiel kiezen"></select>
+            </label>
+            <button class="auth-action" id="authAction" type="button" hidden>Inloggen</button>
+            <button class="icon-button theme-toggle" type="button" id="themeToggle" aria-label="Donkere modus inschakelen" title="Donkere modus inschakelen">☾</button>
+            <button class="icon-button notification-button" type="button" aria-label="Meldingen" aria-expanded="false" data-action="toggle-notifications" title="Meldingen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5v3a2 2 0 0 0 2 2h2l1.5 4h2l-1.2-4H12l7 3V5.5l-7 3H8a2 2 0 0 0-2 2v-0Z"/><path d="M12 8.5v7"/></svg><i></i><span class="notification-count" id="notificationCount" hidden></span></button>
+            <div class="focus-widget" id="focusWidget">
+              <button class="icon-button focus-button" id="focusButton" type="button" aria-label="Focusmoment openen" aria-controls="focusPanel" aria-expanded="false" title="Focusmoment openen" data-action="open-focus"><svg id="focusHourglassIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10M7 21h10"/><path d="M8 4c0 3.2 1.2 4.8 4 8-2.8 3.2-4 4.8-4 8m8-16c0 3.2-1.2 4.8-4 8 2.8 3.2 4 4.8 4 8"/></svg><span id="focusCountdown" role="timer" aria-live="off" hidden></span></button>
+              <div class="focus-timer-controls" id="focusTimerControls" hidden>
+                <button class="icon-button focus-control-button" id="focusPauseButton" type="button" data-action="pause-focus" aria-label="Focustimer pauzeren" title="Focustimer pauzeren"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+                <button class="icon-button focus-control-button" type="button" data-action="stop-focus" aria-label="Focustimer stoppen" title="Focustimer stoppen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+              </div>
+              <section class="focus-panel" id="focusPanel" aria-labelledby="focusPanelTitle" hidden>
+                <div class="focus-panel-heading"><div><p class="eyebrow">Jouw aandacht groeit</p><h2 id="focusPanelTitle">Focusmoment</h2></div><button class="focus-panel-close" type="button" data-action="close-focus" aria-label="Focusvenster sluiten">×</button></div>
+                <form class="focus-goal-form" data-form="focus-goal">
+                  <label for="focusGoalInput">Hoelang wil je focussen?</label>
+                  <div><input id="focusGoalInput" name="targetMinutes" type="number" min="5" max="180" step="5" value="25" required><span>minuten</span><button class="small-button" type="submit">Start focus</button></div>
+                  <small>Kies 5 tot 180 minuten, in stappen van 5.</small>
+                </form>
+                <div class="focus-active-content" id="focusActiveContent" hidden>
+                  <svg class="focus-sunflower" id="focusSunflower" viewBox="0 0 220 205" role="img" aria-label="Zonnebloem groeit mee met je focustijd">
+                    <path class="sunflower-soil" d="M22 169 Q110 150 198 169 V197 H22Z"/>
+                    <ellipse class="sunflower-seed" data-growth="seed" cx="110" cy="158" rx="8" ry="5"/>
+                    <g data-growth="sprout">
+                      <path class="sunflower-stem" d="M110 165 C106 154 109 145 110 135"/>
+                      <path class="sunflower-leaf" d="M109 150 C91 151 88 140 90 134 C101 134 108 140 109 150Z"/>
+                      <path class="sunflower-leaf" d="M110 145 C126 146 132 137 132 131 C121 130 113 136 110 145Z"/>
+                    </g>
+                    <g data-growth="growing">
+                      <path class="sunflower-stem" d="M110 165 C112 145 107 121 110 91"/>
+                      <path class="sunflower-leaf" d="M109 137 C87 139 81 126 83 118 C97 117 107 125 109 137Z"/>
+                      <path class="sunflower-leaf" d="M110 121 C130 124 140 113 140 105 C126 103 115 110 110 121Z"/>
+                      <path class="sunflower-leaf" d="M110 103 C94 104 89 94 90 87 C101 86 108 93 110 103Z"/>
+                      <path class="sunflower-stem" d="M110 94 C109 83 110 76 110 68"/>
+                    </g>
+                    <g data-growth="bud"><circle class="sunflower-bud" cx="110" cy="67" r="10"/></g>
+                    <g class="sunflower-bloom" data-growth="bloom" transform="translate(110 65)">
+                      <ellipse class="sunflower-petal" cy="-19" rx="8" ry="15"/>
+                      <ellipse class="sunflower-petal" cy="-19" rx="8" ry="15" transform="rotate(30)"/>
+                      <ellipse class="sunflower-petal" cy="-19" rx="8" ry="15" transform="rotate(60)"/>
+                      <ellipse class="sunflower-petal" cy="-19" rx="8" ry="15" transform="rotate(90)"/>
+                      <ellipse class="sunflower-petal" cy="-19" rx="8" ry="15" transform="rotate(120)"/>
+                      <ellipse class="sunflower-petal" cy="-19" rx="8" ry="15" transform="rotate(150)"/>
+                      <ellipse class="sunflower-petal" cy="-19" rx="8" ry="15" transform="rotate(180)"/>
+                      <ellipse class="sunflower-petal" cy="-19" rx="8" ry="15" transform="rotate(210)"/>
+                      <ellipse class="sunflower-petal" cy="-19" rx="8" ry="15" transform="rotate(240)"/>
+                      <ellipse class="sunflower-petal" cy="-19" rx="8" ry="15" transform="rotate(270)"/>
+                      <ellipse class="sunflower-petal" cy="-19" rx="8" ry="15" transform="rotate(300)"/>
+                      <ellipse class="sunflower-petal" cy="-19" rx="8" ry="15" transform="rotate(330)"/>
+                      <circle class="sunflower-center" r="13"/>
+                    </g>
+                  </svg>
+                  <div class="focus-growth-copy"><strong id="focusGrowthLabel" aria-live="polite" aria-atomic="true">Zaadje</strong><p id="focusStatus" role="status" aria-live="polite"></p></div>
+                </div>
+                <p class="focus-points-summary"><span>Jouw focuspunten</span><strong id="focusPanelPoints">0</strong></p>
+              </section>
+            </div>
+            <button class="help-button" type="button" data-route="portfolio" aria-label="Hulp" title="Hulp"><span aria-hidden="true">?</span></button>
+            <button class="icon-button profile-icon-button" type="button" data-action="profile-settings" aria-label="Profiel en instellingen" aria-haspopup="dialog" title="Profiel en instellingen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20c.7-3.5 3.4-5.5 7.5-5.5s6.8 2 7.5 5.5"></path></svg></button>
           </div>
         </header>
         <div id="app" class="page-content" tabindex="-1"></div>
@@ -59,6 +103,35 @@
     </div>
     <div id="notificationPanel" class="notification-panel" hidden></div>
     <div id="modalRoot"></div>
-    <div class="toast-region" id="toastRegion" aria-live="polite"></div>
+    <section class="assistant-panel" id="assistantPanel" aria-labelledby="assistantTitle" hidden>
+      <header class="assistant-header">
+        <div class="assistant-heading">
+          <span id="assistantHeaderAvatar" class="assistant-header-avatar" aria-hidden="true"></span>
+          <div><h2 id="assistantTitle">Sammie</h2><p id="assistantRoleLabel"></p></div>
+        </div>
+        <div class="assistant-header-actions">
+          <button class="assistant-icon-button" type="button" data-action="assistant-personalize" aria-label="Assistent personaliseren" title="Personaliseer">⚙</button>
+          <button class="assistant-icon-button" type="button" data-action="assistant-close" aria-label="Assistent sluiten" title="Sluiten">×</button>
+        </div>
+      </header>
+      <p class="assistant-connection" id="assistantStatus" role="status" aria-live="polite"></p>
+      <div class="assistant-messages" id="assistantMessages" role="log" aria-label="Gesprek met je assistent" aria-live="polite" aria-relevant="additions text"></div>
+      <div class="assistant-prompts" id="assistantPrompts" aria-label="Voorbeeldvragen">
+        <button type="button" data-action="assistant-suggest" data-prompt="Help me mijn schoolwerk voor deze week te plannen">Help me plannen</button>
+        <button type="button" data-action="assistant-suggest" data-prompt="Ik zit vast met mijn challenge">Ik zit vast</button>
+      </div>
+      <button class="assistant-login" type="button" data-action="assistant-login" hidden>Inloggen met schoolaccount</button>
+      <form class="assistant-composer" id="assistantForm" data-form="assistant-message">
+        <label class="assistant-composer-label" for="assistantInput">Jouw vraag</label>
+        <textarea id="assistantInput" name="message" rows="2" maxlength="2000" placeholder="Stel je vraag…" required></textarea>
+        <button class="assistant-send" id="assistantSend" type="submit" aria-label="Bericht versturen">↑</button>
+      </form>
+      <p class="assistant-privacy-note">De demo gebruikt voorbeeldantwoorden. Deel geen gevoelige informatie.</p>
+    </section>
+    <button class="assistant-toggle" id="assistantToggle" type="button" aria-controls="assistantPanel" aria-expanded="false" aria-label="Open Sammie">
+      <span class="assistant-toggle-avatar" id="assistantToggleAvatar" aria-hidden="true"></span>
+    </button>
+    <button class="focus-sunflower-float" id="focusSunflowerFloat" type="button" data-action="dismiss-focus-sunflower" aria-label="Zonnebloem groeit mee met je focusmoment" hidden></button>
+    <div class="toast-region" id="toastRegion" role="status" aria-live="polite" aria-atomic="true"></div>
   </body>
 </html>

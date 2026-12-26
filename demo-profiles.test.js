@@ -1,0 +1,16 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { demoProfiles, findDemoProfile } from "./demo-profiles.js";
+
+test("provides the requested demo profile roles", () => {
+  assert.equal(demoProfiles.length, 9);
+  assert.deepEqual(demoProfiles.filter((profile) => profile.role === "admin").map((profile) => profile.name), ["Berend Botje"]);
+  assert.deepEqual(demoProfiles.filter((profile) => profile.role === "coach").map((profile) => profile.name), ["Jan Jansen", "Lies Lensen", "Joosje Joppen"]);
+  assert.deepEqual(demoProfiles.filter((profile) => profile.role === "student").map((profile) => profile.name), ["Dana", "Joost", "Chelsey", "Dilaylah", "Destiny"]);
+});
+
+test("falls back to a named learner profile for unknown demo selections", () => {
+  assert.equal(findDemoProfile("unknown").name, "Dana");
+  assert.equal(findDemoProfile("jan-jansen").role, "coach");
+  assert.equal(findDemoProfile("berend-botje").role, "admin");
+});
