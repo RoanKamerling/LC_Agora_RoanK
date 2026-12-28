@@ -705,7 +705,7 @@ h1 { margin-bottom: 8px; font-size: clamp(1.625rem, 3vw, 2.125rem); line-height:
 .coach-note p { margin: 0; color: #7d7a6e; font-size: 0.625rem; line-height: 1.6; }
 
 /* Modal and feedback */
-.modal-backdrop { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; padding: 15px; background: #1d2c2290; }
+.modal-backdrop { position: fixed; z-index: 50; inset: 0; display: grid; place-items: center; padding: 15px; background: #1d2c2290; }
 .modal { width: min(660px, 100%); max-height: min(90vh, 820px); overflow: auto; padding: 23px; border-radius: 16px; background: #fffefa; box-shadow: 0 24px 70px #13201740; }
 .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; margin-bottom: 17px; }
 .modal-head h2 { margin: 0 0 5px; font-size: 1.1875rem; }
@@ -737,6 +737,8 @@ h1 { margin-bottom: 8px; font-size: clamp(1.625rem, 3vw, 2.125rem); line-height:
   .dashboard-grid, .agenda-layout, .detail-layout { grid-template-columns: minmax(0, 1fr) minmax(230px, .8fr); }
   .module-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .calendar-toolbar { align-items: flex-start; flex-direction: column; }
+  .main-area.overview-active::before,
+  .main-area.overview-active::after { left: 220px; }
 }
 @media (max-width: 760px) {
   .main-area.overview-active::before,
@@ -2098,6 +2100,7 @@ html[data-theme="dark"] .journey-help-list button > span:first-child { backgroun
   background-position: center center;
   background-size: cover;
   background-repeat: no-repeat;
+  background-attachment: fixed;
   background-color: var(--overview-page);
   content: "";
   pointer-events: none;
@@ -2113,11 +2116,10 @@ html[data-theme="dark"] .journey-help-list button > span:first-child { backgroun
   content: "";
   pointer-events: none;
 }
+.main-area { position: relative; }
 .main-area.overview-active > .topbar,
 .main-area.overview-active > .page-content,
 .main-area.overview-active > .footer-note { position: relative; z-index: 2; }
-.app-shell.sidebar-collapsed .main-area.overview-active::before,
-.app-shell.sidebar-collapsed .main-area.overview-active::after { left: 76px; }
 .main-area.overview-active .welcome-row { background: rgba(255, 254, 250, .96); }
 .nav-link { color: #52695e; }
 .nav-link:hover { background: #e4efd7; color: #164a35; }
@@ -2621,6 +2623,7 @@ html[data-theme="dark"] .profile-focus-points strong { background: #304333; colo
 }
 @media (max-width: 360px) {
   .demo-profile-picker select { width: 58px; max-width: 58px; }
+  .overview-overlay-control { display: none; }
   .topbar { padding-right: 8px; padding-left: 8px; }
   .topbar-actions { gap: 1px; }
   .focus-panel { right: 0; }
@@ -2628,6 +2631,13 @@ html[data-theme="dark"] .profile-focus-points strong { background: #304333; colo
 @media (max-width: 420px) {
   .topbar { padding-right: 8px; padding-left: 8px; }
   .mobile-menu { width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; }
+  .topbar-actions > .profile-icon-button { display: none; }
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  .topbar-actions > .help-button,
+  .topbar-actions > .notification-button,
+  .topbar-actions > .profile-icon-button { display: none; }
+  .overview-overlay-control { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .focus-sunflower [data-growth] { transition: none; }
@@ -2657,6 +2667,34 @@ html[data-theme="dark"] .profile-focus-points strong { background: #304333; colo
   width: 100%;
   max-width: 100%;
   padding: 18px 20px;
+}
+.welcome-journey .journey-chapter {
+  min-width: 0;
+}
+html:not([data-theme="dark"]) .welcome-journey .journey-chapter {
+  padding: 14px;
+  border: 1px solid #d6e3cf;
+  border-radius: 16px;
+  background: #edf4e7;
+}
+html:not([data-theme="dark"]) .welcome-journey .journey-chapter-heading,
+html:not([data-theme="dark"]) .welcome-journey .journey-checkin-content,
+html:not([data-theme="dark"]) .welcome-journey .journey-step-card,
+html:not([data-theme="dark"]) .welcome-journey .journey-help-card,
+html:not([data-theme="dark"]) .welcome-journey .journey-upcoming-list,
+html:not([data-theme="dark"]) .welcome-journey .journey-stories,
+html:not([data-theme="dark"]) .welcome-journey .journey-afterword {
+  border: 0;
+  border-radius: 12px;
+  background: #f7faf3;
+  box-shadow: none;
+}
+html:not([data-theme="dark"]) .welcome-journey .journey-step-card,
+html:not([data-theme="dark"]) .welcome-journey .journey-help-card,
+html:not([data-theme="dark"]) .welcome-journey .journey-upcoming-list,
+html:not([data-theme="dark"]) .welcome-journey .journey-stories,
+html:not([data-theme="dark"]) .welcome-journey .journey-afterword {
+  margin-top: 10px;
 }
 .welcome-journey .journey-chapter-heading {
   width: 100%;
@@ -2901,4 +2939,101 @@ html[data-theme="dark"] .welcome-journey .welcome-coach-quote {
     grid-column: 2;
     justify-self: start;
   }
+}
+
+/* One surface per Overview chapter; the heading belongs to the content card below it. */
+.welcome-journey .journey-chapter {
+  padding: 18px;
+  border: 1px solid var(--overview-panel-border);
+  border-radius: 16px;
+  background: var(--overview-panel);
+  box-shadow: 0 8px 24px rgba(27, 49, 37, .08);
+}
+html:not([data-theme="dark"]) .welcome-journey .journey-chapter {
+  background: #edf4e7;
+}
+html:not([data-theme="dark"]) .welcome-journey .journey-chapter-heading,
+html:not([data-theme="dark"]) .welcome-journey .journey-checkin-content,
+html:not([data-theme="dark"]) .welcome-journey .journey-step-card,
+html:not([data-theme="dark"]) .welcome-journey .journey-help-card,
+html:not([data-theme="dark"]) .welcome-journey .journey-upcoming-list,
+html:not([data-theme="dark"]) .welcome-journey .journey-stories,
+html:not([data-theme="dark"]) .welcome-journey .journey-afterword {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.welcome-journey .journey-chapter-heading,
+.welcome-journey .journey-checkin-content,
+.welcome-journey .journey-step-card,
+.welcome-journey .journey-help-card,
+.welcome-journey .journey-upcoming-list,
+.welcome-journey .journey-stories,
+.welcome-journey .journey-afterword {
+  width: 100%;
+  max-width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.welcome-journey .journey-chapter-heading {
+  min-height: 0;
+  margin: 0 0 12px;
+  padding: 0;
+}
+.welcome-journey .journey-checkin-content {
+  margin: 0;
+  padding: 0;
+}
+.welcome-journey .journey-step-card,
+.welcome-journey .journey-help-card,
+.welcome-journey .journey-upcoming-list,
+.welcome-journey .journey-stories,
+.welcome-journey .journey-afterword {
+  margin: 0;
+  padding: 0;
+}
+.welcome-journey .journey-afterword {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--overview-panel-border);
+  border-radius: 0;
+}
+html[data-theme="dark"] .welcome-journey .journey-chapter,
+html[data-theme="dark"] .welcome-journey .journey-chapter-heading,
+html[data-theme="dark"] .welcome-journey .journey-checkin-content,
+html[data-theme="dark"] .welcome-journey .journey-step-card,
+html[data-theme="dark"] .welcome-journey .journey-help-card,
+html[data-theme="dark"] .welcome-journey .journey-upcoming-list,
+html[data-theme="dark"] .welcome-journey .journey-stories,
+html[data-theme="dark"] .welcome-journey .journey-afterword {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+html[data-theme="dark"] .welcome-journey .journey-chapter {
+  border: 1px solid var(--overview-panel-border);
+  border-radius: 16px;
+  background: var(--overview-panel);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .16);
+}
+
+@media (max-width: 760px) {
+  .welcome-journey .journey-chapter {
+    padding: 14px;
+    border-radius: 14px;
+  }
+  .welcome-journey .journey-chapter-heading {
+    margin-bottom: 10px;
+  }
+  .welcome-journey .journey-afterword {
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+}
+@media (min-width: 761px) {
+  .app-shell.sidebar-collapsed .main-area.overview-active::before,
+  .app-shell.sidebar-collapsed .main-area.overview-active::after { left: 76px; }
 }

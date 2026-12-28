@@ -1,6 +1,6 @@
 (function (Agora) {
 "use strict";
-const formalRoles = new Set(["coach", "admin"]);
+const formalRoles = new Set();
 
 const possessiveNouns = [
   "account", "agenda", "agenda-instellingen", "agenda-item", "agenda-itemen", "ai-assistent", "assistent",
@@ -76,20 +76,12 @@ function formatGreeting(access) {
   const role = access?.role;
   const displayName = typeof access?.displayName === "string" ? access.displayName.trim() : "";
 
-  if (role === "student") {
+  if (role === "student" || role === "coach" || role === "admin") {
     const fallbackFirstName = displayName.includes("@") ? "" : displayName.split(/\s+/u)[0];
     const firstName = typeof access?.firstName === "string" && access.firstName.trim()
       ? access.firstName.trim()
       : fallbackFirstName;
     return `Hoi ${firstName || "daar"}, fijn dat je er bent`;
-  }
-
-  if (isFormalRole(role)) {
-    const lastName = typeof access?.lastName === "string" ? access.lastName.trim() : "";
-    const salutation = ["meneer", "mevrouw"].includes(access?.salutation) ? access.salutation : "";
-    return salutation && lastName
-      ? `Goedendag, ${salutation} ${lastName}. Fijn dat u er bent`
-      : "Goedendag. Fijn dat u er bent";
   }
 
   return "Welkom. Fijn dat je er bent";

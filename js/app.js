@@ -1125,6 +1125,63 @@ function workshopAvailability(workshop) {
   };
 }
 
+function workshopAgendaTitle(workshop) {
+  return `Workshop: ${workshop.title}`;
+}
+
+function syncWorkshopAgendaSignup(workshop, signed) {
+  const title = workshopAgendaTitle(workshop);
+  const normalizedWorkshopTitle = workshop.title.toLocaleLowerCase("nl-NL");
+  const matchingItems = agendaItems.filter((item) =>
+    item.workshopId === workshop.id
+    || (
+      item.type === "Workshop"
+      && item.title.replace(/^Workshop:\s*/iu, "").toLocaleLowerCase("nl-NL") === normalizedWorkshopTitle
+    )
+  );
+
+  if (signed) {
+    if (matchingItems.length) {
+      let changed = false;
+      agendaItems = agendaItems.map((item) => {
+        const matchesWorkshop = item.workshopId === workshop.id
+          || (
+            item.type === "Workshop"
+            && item.title.replace(/^Workshop:\s*/iu, "").toLocaleLowerCase("nl-NL") === normalizedWorkshopTitle
+          );
+        if (matchesWorkshop) {
+          if (item.workshopId === workshop.id) return item;
+          changed = true;
+          return { ...item, workshopId: workshop.id };
+        }
+        return item;
+      });
+      if (changed) save("agora-agenda", agendaItems);
+      return;
+    }
+    agendaItems = [...agendaItems, {
+      date: workshop.date,
+      time: workshop.time,
+      title,
+      type: "Workshop",
+      private: false,
+      workshopId: workshop.id,
+    }];
+    save("agora-agenda", agendaItems);
+    return;
+  }
+
+  if (!matchingItems.some((item) => item.workshopId === workshop.id)) return;
+  agendaItems = agendaItems.filter((item) => item.workshopId !== workshop.id);
+  save("agora-agenda", agendaItems);
+}
+
+function syncWorkshopAgendaFromSignups() {
+  workshops.forEach((workshop) => {
+    syncWorkshopAgendaSignup(workshop, workshopSignups.includes(workshop.id));
+  });
+}
+
 function workshopsPage() {
   return `<div class="page-heading"><div><p class="eyebrow">Samen leren</p><h1>Workshops</h1><p>Probeer iets nieuws. We controleren je agenda en waarschuwen als een afspraak binnen 30 minuten van een workshop ligt.</p></div><span class="privacy-label">Workshops aanmaken: voor coaches</span></div><div class="cards-grid">${workshops.map((workshop) => {
     const signed = workshopSignups.includes(workshop.id);
@@ -1419,13 +1476,17 @@ function expandAgendaVisibleRange(direction) {
   if (!["workweek", "week"].includes(agendaView) || activeRoute.split(":")[0] !== "agenda") return false;
   if (direction < 0 && agendaStartMinute === 0) return false;
   if (direction > 0 && agendaEndMinute === 24 * 60) return false;
+  const previousScroller = document.querySelector(".workweek-vertical-scroll");
+  const previousScrollTop = previousScroller?.scrollTop || 0;
+  const previousScrollLeft = previousScroller?.scrollLeft || 0;
   agendaStartMinute = direction < 0 ? Math.max(0, agendaStartMinute - 60) : agendaStartMinute;
   agendaEndMinute = direction > 0 ? Math.min(24 * 60, agendaEndMinute + 60) : agendaEndMinute;
   const pageScroll = window.scrollY;
   render();
   const scroller = document.querySelector(".workweek-vertical-scroll");
   if (scroller) {
-    scroller.scrollTop = direction < 0 ? 0 : scroller.scrollHeight;
+    scroller.scrollTop = direction < 0 ? previousScrollTop : scroller.scrollHeight;
+    scroller.scrollLeft = previousScrollLeft;
     scroller.focus({ preventScroll: true });
   }
   window.scrollTo(0, pageScroll);
@@ -2275,8 +2336,11 @@ document.addEventListener("click", (event) => {
   if (action.dataset.action === "backdrop-close" && event.target === action) closeModal();
   if (action.dataset.action === "signup") {
     const { id } = action.dataset;
-    workshopSignups = workshopSignups.includes(id) ? workshopSignups.filter((item) => item !== id) : [...workshopSignups, id];
+    const signed = !workshopSignups.includes(id);
+    workshopSignups = signed ? [...workshopSignups, id] : workshopSignups.filter((item) => item !== id);
     save("agora-workshops", workshopSignups);
+    const workshop = workshops.find((item) => item.id === id);
+    if (workshop) syncWorkshopAgendaSignup(workshop, signed);
     render();
     toast(workshopSignups.includes(id) ? "Je staat op de deelnemerslijst (demo)." : "Je aanmelding is verwijderd.");
   }
@@ -3277,6 +3341,20 @@ async function initializeApp() {
   if (appInitializationPromise) return appInitializationPromise;
   appInitializationPromise = (async () => {
     powerPagesAccess = await initializePowerPagesAccess();
+    if (powerPagesAccess.mode === "demo") {
+      const selectedProfile = findDemoProfile(localStorage.getItem("agora-demo-profile"));
+      powerPagesAccess = {
+        ...powerPagesAccess,
+        status: "ready",
+        role: selectedProfile.role,
+        displayName: selectedProfile.name,
+        userName: selectedProfile.id,
+        firstName: selectedProfile.firstName,
+        lastName: selectedProfile.lastName,
+        salutation: selectedProfile.salutation,
+      };
+    }
+    syncWorkshopAgendaFromSignups();
     syncDemoVersionNotice();
     syncAssistantWidget();
     render();
