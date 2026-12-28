@@ -79,6 +79,9 @@ const menuToggle = document.querySelector("#menuToggle");
 const mobileMenuToggle = document.querySelector("#mobileMenuToggle");
 const sidebarClose = document.querySelector("#sidebarClose");
 const sidebarBackdrop = document.querySelector("#sidebarBackdrop");
+const demoVersionControl = document.querySelector("#demoVersionControl");
+const demoVersionButton = document.querySelector("#demoVersionButton");
+const demoVersionPanel = document.querySelector("#demoVersionPanel");
 const themeToggle = document.querySelector("#themeToggle");
 const overviewOverlaySlider = document.querySelector("#overviewOverlaySlider");
 const overviewOverlayValue = document.querySelector("#overviewOverlayValue");
@@ -247,6 +250,29 @@ function syncNavigationMenu() {
   sidebarClose.hidden = !isMobile || !isOpen;
   sidebarBackdrop.hidden = !isMobile || !isOpen;
 }
+
+function setDemoVersionPanelOpen(open) {
+  demoVersionPanel.hidden = !open;
+  demoVersionButton.setAttribute("aria-expanded", String(open));
+  if (!open) return;
+  demoVersionButton.focus({ preventScroll: true });
+}
+
+function syncDemoVersionNotice() {
+  const visible = powerPagesAccess.mode === "demo" && powerPagesAccess.host === "github-pages";
+  demoVersionControl.hidden = !visible;
+  if (!visible) setDemoVersionPanelOpen(false);
+}
+
+demoVersionButton.addEventListener("click", () => {
+  setDemoVersionPanelOpen(demoVersionPanel.hidden);
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || demoVersionPanel.hidden) return;
+  event.preventDefault();
+  setDemoVersionPanelOpen(false);
+  demoVersionButton.focus({ preventScroll: true });
+});
 
 syncNavigationMenu();
 
@@ -1738,7 +1764,7 @@ function render() {
   mainArea.classList.toggle("overview-active", route === "home");
   document.querySelectorAll(".nav-link").forEach((link) => link.classList.toggle("active", link.dataset.route === route));
   const dataNotice = powerPagesAccess.mode === "demo" && powerPagesAccess.host === "github-pages"
-    ? `<aside class="prototype-data-warning" role="note"><strong>GitHub Pages-demoversie:</strong> Alle profielen, gesprekken, taken en instellingen zijn fictief en worden alleen in deze browser opgeslagen. Er vindt geen echte authenticatie of synchronisatie met leerlingen plaats.</aside>`
+    ? ""
     : powerPagesAccess.mode === "powerpages"
       ? `<aside class="prototype-data-warning" role="note"><strong>Prototypegegevens:</strong> Agenda, taken, challenges en coachfeedback zijn nog niet gekoppeld aan Dataverse. Deze onderdelen worden alleen in deze browser opgeslagen; gebruik daar geen gevoelige leerlinggegevens.</aside>`
     : "";
@@ -3251,6 +3277,7 @@ async function initializeApp() {
   if (appInitializationPromise) return appInitializationPromise;
   appInitializationPromise = (async () => {
     powerPagesAccess = await initializePowerPagesAccess();
+    syncDemoVersionNotice();
     syncAssistantWidget();
     render();
     window.setInterval(refreshFocusWidget, 1000);
