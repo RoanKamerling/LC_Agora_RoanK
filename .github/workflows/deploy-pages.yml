@@ -22,7 +22,7 @@ jobs:
       - name: Prepare static website
         run: |
           mkdir -p dist/backgrounds
-          cp index.html styles.css dist/
+          cp index.html styles.css favicon.ico dist/
           cp -r js dist/
           cp backgrounds/*.jpg dist/backgrounds/
 
