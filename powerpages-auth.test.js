@@ -1,12 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
+import { loadClassicScripts } from "./test/classic-script-loader.mjs";
+
+const { Agora } = loadClassicScripts([
+  "powerpages-auth.config.js",
+  "powerpages-auth.js",
+]);
+const {
   canShareCoachFeedback,
   initializePowerPagesAccess,
   isGitHubPagesHost,
   isProfileApiConfigured,
   resolveRoleFromProfileRows,
-} from "./powerpages-auth.js";
+} = Agora;
 
 const config = {
   profileEntitySet: "agora_userprofiles",

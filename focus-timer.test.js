@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
+import { loadClassicScripts } from "./test/classic-script-loader.mjs";
+
+const { Agora } = loadClassicScripts(["focus-timer.js"]);
+const {
   focusElapsedMilliseconds,
   focusGrowthStage,
   focusMinutes,
@@ -8,7 +11,7 @@ import {
   focusCelebrationExpiresAt,
   isFocusCelebrationVisible,
   normalizeFocusTarget,
-} from "./focus-timer.js";
+} = Agora;
 
 test("keeps a completed sunflower visible for five minutes and then hides it", () => {
   const completedAt = 1000;

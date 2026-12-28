@@ -1,12 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
+import { loadClassicScripts } from "./test/classic-script-loader.mjs";
+
+const { Agora } = loadClassicScripts([
+  "powerpages-auth.config.js",
+  "powerpages-auth.js",
+  "powerpages-messaging.config.js",
+  "messaging.js",
+]);
+const {
   createMessagingConversation,
   isMessagingConfigured,
   loadConversationMessages,
   loadMessagingInbox,
   sendConversationMessage,
-} from "./messaging.js";
+} = Agora;
 
 const messagingConfig = {
   contactEntitySet: "contacts",

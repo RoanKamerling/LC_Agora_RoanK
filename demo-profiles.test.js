@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { demoProfiles, findDemoProfile } from "./demo-profiles.js";
+import { loadClassicScripts } from "./test/classic-script-loader.mjs";
+
+const { Agora } = loadClassicScripts(["demo-profiles.js"]);
+const { demoProfiles, findDemoProfile } = Agora;
 
 test("provides the requested demo profile roles", () => {
   assert.equal(demoProfiles.length, 9);

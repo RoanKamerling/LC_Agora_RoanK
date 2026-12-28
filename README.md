@@ -1,42 +1,22 @@
 # Agora
 
-Een vanilla JavaScript-SPA voor Agora, voorbereid als Power Pages-code-site.
+Een zelfstandige vanilla JavaScript-website voor Agora, met optionele Power Pages-integratie.
 
-## Lokaal ontwikkelen
+## Zelfstandig lokaal gebruiken
 
-Vereist Node.js 20.19+ of 22.12+.
+Open `index.html` rechtstreeks in een browser. Er is geen Node.js-, Vite-, PowerShell- of internetverbinding nodig voor de demo-versie.
 
-Open PowerShell en ga eerst naar de projectmap (je hoeft PowerShell niet als administrator te starten):
-Kopieer alleen de opdrachten uit de codeblokken; de regels met ```powershell en ``` zijn opmaak en geen opdrachten.
-
-```powershell
-Set-Location -LiteralPath 'C:\Users\Roan\OneDrive - Quadraam\Eigen Agora website\LC_Agora_RoanK'
-```
+Voor een eenvoudige statische HTTP-voorproef zonder bouwstap:
 
 ```powershell
-npm.cmd install
-npm.cmd run dev
+python -m http.server 4199 --bind 127.0.0.1
 ```
 
-Open de lokale URL die Vite toont. Een productieversie bouwen en lokaal bekijken:
-
-```powershell
-npm.cmd run build
-npm.cmd run preview
-```
-
-De build staat in `dist/`. Die map is gegenereerd en hoort niet in Git.
+Open daarna `http://127.0.0.1:4199/`.
 
 ## GitHub Pages-publicatie
 
-GitHub Pages gebruikt voor deze versie een onderbouwpadenbuild:
-
-```powershell
-npm.cmd run build:github-pages
-npm.cmd run preview:github-pages
-```
-
-De build verwacht het openbare onderpad `/LC_Agora_RoanK/`. Lokale preview moet daarom via `http://localhost:4173/LC_Agora_RoanK/` worden geopend. Let erop dat dit de repositorynaam is zoals deze ook in GitHub staat; als de repository later anders heet, moet de buildopdracht en de GitHub Actions-workflow samen worden aangepast.
+GitHub Pages publiceert rechtstreeks `index.html`, `styles.css`, `js/` en `backgrounds/`. Het publieke adres blijft `/LC_Agora_RoanK/` bij de repositorynaam `LC_Agora_RoanK`. De workflow wordt handmatig gestart via `workflow_dispatch`.
 
 GitHub Pages wordt als expliciete demoversie gestart. Profielen, lokale agenda-, taken-, challenge- en berichtengegevens zijn fictief. Er worden geen schoolaccounts aangemeld en er worden geen echte persoonlijke gegevens naar Microsoft- of Copilot-services verstuurd. Dataverse, Power Pages-authenticatie, serverroutes en live Copilot zijn daarom niet beschikbaar op GitHub Pages totdat een goedgekeurde backend en veilige toegangscontrole zijn ingericht.
 
@@ -180,8 +160,4 @@ Voor live gebruik moet een beheerder eerst deze Dataverse-structuur en beveiligi
 
 De browser controleert welke contacten een gebruiker kiest, maar is zelf geen beveiligingsgrens. De tabelmachtigingen moeten daarom ook directe Web API-aanroepen en gewijzigde clientrequests veilig afwijzen. De app toont een duidelijke configuratiemelding zolang de messaging-tabellen nog niet zijn ingesteld.
 
-De auth- en rolresolutiechecks draaien met:
-
-```powershell
-npm.cmd test
-```
+De oude Node-testbestanden staan nog in de repository, maar na de overgang naar zelfstandige klassieke scripts moeten hun imports aan de nieuwe `js/`-structuur worden aangepast voordat zij opnieuw als geautomatiseerde suite kunnen draaien. De primaire actuele verificatie is een directe browsercontrole van `index.html` en de statische HTTP-versie.

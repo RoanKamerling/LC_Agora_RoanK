@@ -1,10 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
+import { loadClassicScripts } from "./test/classic-script-loader.mjs";
+
+const { Agora } = loadClassicScripts([
+  "addressing.js",
+  "powerpages-auth.config.js",
+  "powerpages-auth.js",
+  "assistant.config.js",
+  "assistant.js",
+]);
+const {
   createDemoAssistantReply,
   getAssistantAvailability,
   requestCopilotReply,
-} from "./assistant.js";
+} = Agora;
 
 const access = { mode: "powerpages", status: "ready", role: "student" };
 

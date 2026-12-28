@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { formatAddressText, formatGreeting } from "./addressing.js";
+import { loadClassicScripts } from "./test/classic-script-loader.mjs";
+
+const { Agora } = loadClassicScripts(["addressing.js"]);
+const { formatAddressText, formatGreeting } = Agora;
 
 test("formats formal pronouns and common verb forms for coaches and administrators", () => {
   const copy = "Waar ben je goed in? Wat wil jij ontdekken? Je kunt je agenda en je profiel bekijken.";

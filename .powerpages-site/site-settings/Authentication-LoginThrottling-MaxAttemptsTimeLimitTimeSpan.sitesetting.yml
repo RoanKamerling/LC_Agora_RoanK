@@ -1,4 +1,0 @@
-description: 'The amount of time the Authentication/LoginThrottling/MaxInvaildAttemptsFromIPAddress are to be within before the IP address has to wait Authentication/LoginThrottling/IpAddressTimeoutTimeSpan. Default: 00:03:00 (3 mins)'
-id: 6a32f350-1b82-45f0-b50d-b9c280293364
-name: Authentication/LoginThrottling/MaxAttemptsTimeLimitTimeSpan
-value: 00:03:00

@@ -1,6 +1,0 @@
-entityname: adx_webpage
-id: dd7e7960-95c7-40b4-aa04-a5cc49142302
-isdefault: false
-name: Profile
-rewriteurl: ~/Pages/Profile.aspx
-usewebsiteheaderandfooter: true

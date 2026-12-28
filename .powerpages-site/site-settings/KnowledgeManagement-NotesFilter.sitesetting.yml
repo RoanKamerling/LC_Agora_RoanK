@@ -1,4 +1,0 @@
-description: 'The Prefix entered here will be used to filter Notes Text, allowing you to control notes exposed on the Portal ex: *WEB*'
-id: 0875f917-8ed8-4f17-a926-49d733d20fa8
-name: KnowledgeManagement/NotesFilter
-value: '*WEB*'

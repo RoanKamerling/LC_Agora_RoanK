@@ -1,4 +1,0 @@
-description: Site setting that determines if the language code is included in the portal URL.
-id: 5bde7b76-055c-4b03-925c-273d6fa07625
-name: MultiLanguage/DisplayLanguageCodeInURL
-value: False
