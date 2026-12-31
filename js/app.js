@@ -28,6 +28,8 @@ const {
   focusRemainingMilliseconds,
   isFocusCelebrationVisible,
   normalizeFocusTarget,
+  portfolioWorlds,
+  derivePortfolio,
 } = window.Agora;
 
 let powerPagesAccess = {
@@ -56,7 +58,7 @@ function setOverviewBackground(backgroundId) {
   });
   return background;
 }
-if (powerPagesAccess.mode === "demo") {
+if (powerPagesAccess.mode === "demo" && localStorage.getItem("agora-demo-profile")) {
   const selectedProfile = findDemoProfile(localStorage.getItem("agora-demo-profile"));
   powerPagesAccess = {
     ...powerPagesAccess,
@@ -89,6 +91,7 @@ const accountName = document.querySelector("#accountName");
 const authAction = document.querySelector("#authAction");
 const demoProfileSelect = document.querySelector("#demoProfileSelect");
 const profileRoleLabel = document.querySelector("#profileRoleLabel");
+const profileIconButton = document.querySelector("#profileIconButton");
 const focusWidget = document.querySelector("#focusWidget");
 const focusButton = document.querySelector("#focusButton");
 const focusHourglassIcon = document.querySelector("#focusHourglassIcon");
@@ -175,11 +178,16 @@ function updateAuthControls() {
     profilePicker.hidden = false;
     profileRoleLabel.textContent = powerPagesAccess.role === "admin" ? "Beheerder" : powerPagesAccess.role === "coach" ? "Coach" : "Leerling";
     demoProfileSelect.innerHTML = `<optgroup label="Beheerder">${demoProfiles.filter((profile) => profile.role === "admin").map((profile) => `<option value="${profile.id}" ${profile.id === powerPagesAccess.userName ? "selected" : ""}>${profile.name}</option>`).join("")}</optgroup><optgroup label="Coaches">${demoProfiles.filter((profile) => profile.role === "coach").map((profile) => `<option value="${profile.id}" ${profile.id === powerPagesAccess.userName ? "selected" : ""}>${profile.name}</option>`).join("")}</optgroup><optgroup label="Leerlingen">${demoProfiles.filter((profile) => profile.role === "student").map((profile) => `<option value="${profile.id}" ${profile.id === powerPagesAccess.userName ? "selected" : ""}>${profile.name}</option>`).join("")}</optgroup>`;
+    const selectedProfile = findDemoProfile(powerPagesAccess.userName);
+    profileIconButton.innerHTML = `<span class="profile-avatar" role="img" aria-label="Avatar van ${escapeHtml(selectedProfile.name)}">${escapeHtml(selectedProfile.avatar)}</span>`;
+    profileIconButton.setAttribute("aria-label", `Profiel en instellingen voor ${selectedProfile.name}`);
+    profileIconButton.title = `Profiel en instellingen voor ${selectedProfile.name}`;
     return;
   }
 
   accountName.hidden = !powerPagesAccess.displayName;
   document.querySelector("#demoProfilePicker").hidden = true;
+  profileIconButton.innerHTML = `<span class="profile-avatar" role="img" aria-label="Profielavatar">🧑</span>`;
   const roleLabel = powerPagesAccess.role === "admin" ? "Beheerder" : powerPagesAccess.role === "coach" ? "Coach" : powerPagesAccess.role === "student" ? "Leerling" : "";
   accountName.textContent = [powerPagesAccess.displayName, roleLabel].filter(Boolean).join(" · ");
   authAction.hidden = powerPagesAccess.status === "runtime-unavailable";
@@ -191,6 +199,40 @@ function updateAuthControls() {
 }
 
 updateAuthControls();
+const profileLogin = document.querySelector("#profileLogin");
+const profileLoginOptions = document.querySelector("#profileLoginOptions");
+
+function roleLabelForProfile(profile) {
+  return profile.role === "admin" ? "Beheerder" : profile.role === "coach" ? "Coach" : "Leerling";
+}
+
+function syncProfileLogin(access = powerPagesAccess) {
+  if (access.mode !== "demo" || localStorage.getItem("agora-demo-profile")) {
+    profileLogin.hidden = true;
+    document.body.classList.remove("profile-login-active");
+    return;
+  }
+
+  profileLoginOptions.innerHTML = demoProfiles.map((profile) => `
+    <button class="profile-login-option" type="button" role="radio" aria-checked="false" data-profile-login-id="${escapeHtml(profile.id)}">
+      <span class="profile-login-avatar" aria-hidden="true">${escapeHtml(profile.avatar)}</span>
+      <span><strong>${escapeHtml(profile.name)}</strong><span>${roleLabelForProfile(profile)}</span></span>
+    </button>
+  `).join("");
+  profileLogin.hidden = false;
+  document.body.classList.add("profile-login-active");
+  profileLoginOptions.querySelector("button")?.focus();
+}
+
+profileLoginOptions.addEventListener("click", (event) => {
+  const option = event.target.closest("[data-profile-login-id]");
+  if (!option) return;
+  const selectedProfile = findDemoProfile(option.dataset.profileLoginId);
+  localStorage.setItem("agora-demo-profile", selectedProfile.id);
+  window.location.reload();
+});
+
+syncProfileLogin();
 applyAddressLanguage(document.body);
 document.title = formatAddressText(document.title, powerPagesAccess.role);
 new MutationObserver(() => applyAddressLanguage(modalRoot)).observe(modalRoot, { childList: true, subtree: true });
@@ -220,6 +262,13 @@ function setOverviewOverlay(percent) {
 
 const savedOverlay = Number(localStorage.getItem("agora-overview-overlay"));
 setOverviewOverlay(Number.isFinite(savedOverlay) && savedOverlay ? savedOverlay : 65);
+
+function applyProfileBackgroundSetting() {
+  mainArea.classList.toggle("background-all-pages", profileSettings.backgroundEverywhere);
+  setOverviewOverlay(profileSettings.overlayPercent);
+  overviewOverlaySlider.value = String(profileSettings.overlayPercent);
+  overviewOverlayValue.textContent = `${profileSettings.overlayPercent}%`;
+}
 
 overviewOverlaySlider.addEventListener("input", () => {
   const percent = setOverviewOverlay(overviewOverlaySlider.value);
@@ -387,6 +436,15 @@ const starterChallenges = [
 let challenges = loadSaved("agora-challenges", starterChallenges);
 challenges = challenges.map((challenge) => ({
   ...challenge,
+  deadline: typeof challenge.deadline === "string" && challenge.deadline
+    ? challenge.deadline
+    : (typeof challenge.end === "string" ? challenge.end : ""),
+  locationDistribution: challenge.locationDistribution && typeof challenge.locationDistribution === "object"
+    ? challenge.locationDistribution
+    : null,
+  otherGroupMembers: Number.isInteger(challenge.otherGroupMembers) && challenge.otherGroupMembers >= 0
+    ? challenge.otherGroupMembers
+    : null,
   milestones: challenge.milestones?.length
     ? challenge.milestones
     : (challenge.steps || []).map((title) => ({ title, done: false })),
@@ -416,6 +474,10 @@ const savedWorkdays = Array.isArray(savedProfileSettings.workdays)
 let profileSettings = {
   workdays: (savedWorkdays.length ? savedWorkdays : [1, 2, 3, 4, 5]).sort((a, b) => workdayOrder.indexOf(a) - workdayOrder.indexOf(b)),
   defaultAgendaView: ["day", "workweek", "week"].includes(savedProfileSettings.defaultAgendaView) ? savedProfileSettings.defaultAgendaView : "workweek",
+  backgroundEverywhere: savedProfileSettings.backgroundEverywhere === true,
+  overlayPercent: Number.isFinite(Number(savedProfileSettings.overlayPercent))
+    ? Math.min(85, Math.max(20, Math.round(Number(savedProfileSettings.overlayPercent) / 5) * 5))
+    : 65,
 };
 const savedWeeklyGoal = loadSaved("agora-weekly-goal", {});
 let weeklyGoalConfigured = savedWeeklyGoal && typeof savedWeeklyGoal === "object" && !Array.isArray(savedWeeklyGoal)
@@ -464,6 +526,7 @@ let workshopSignups = loadSaved("agora-workshops", []);
 let notifications = loadSaved("agora-notifications", [
   { id: "coach-welcome", title: "Een tip van Marit", text: "Mooie start! Vergeet ook te noteren waarom je juist deze planten kiest.", route: "challenge:moestuin", read: false },
 ]);
+let messagesRead = loadSaved("agora-messages-read", false) === true;
 let todoDragActive = false;
 let activeRoute = "home";
 let activeFilter = "Alles";
@@ -480,6 +543,9 @@ let activeConversationId = "";
 let activeConversationMessages = [];
 let activeMessagesStatus = "idle";
 let activeMessageRequestId = "";
+let challengeWizardDraft = null;
+let challengeWizardParticipants = [];
+let challengeWizardParticipantsEdited = false;
 
 function getStorageKey(key) {
   if (!["powerpages", "demo"].includes(powerPagesAccess.mode) || !powerPagesAccess.userName) return key;
@@ -740,11 +806,21 @@ function confirmForCurrentUser(message) {
   return window.confirm(formatAddressText(message, powerPagesAccess.role));
 }
 
+function syncMessagesNavDot() {
+  const dot = document.querySelector('.nav-link[data-route="messages"] .nav-dot');
+  if (dot) dot.hidden = messagesRead || activeRoute.split(":")[0] === "messages";
+}
+
 function setRoute(route) {
   if (route.split(":")[0] === "agenda" && activeRoute.split(":")[0] !== "agenda") {
     agendaView = profileSettings.defaultAgendaView;
   }
   activeRoute = route;
+  if (route.split(":")[0] === "messages") {
+    messagesRead = true;
+    save("agora-messages-read", true);
+  }
+  syncMessagesNavDot();
   notificationsOpen = false;
   sidebar.classList.remove("open");
   syncNavigationMenu();
@@ -1069,14 +1145,14 @@ function homePage() {
 
 function challengesPage() {
   const visible = challenges.filter((challenge) => activeFilter === "Alles" || (activeFilter === "Afgerond" ? challenge.status === "Afgerond" : challenge.status !== "Afgerond"));
-  return `<div class="page-heading"><div><p class="eyebrow">Verkennen en groeien</p><h1>Mijn challenges</h1><p>Jouw nieuwsgierigheid is het begin van elke challenge.</p></div><button class="primary-button" type="button" data-action="new-challenge"><span class="icon-plus">＋</span> Nieuwe challenge</button></div>
-  <div class="filter-row">${["Alles", "In uitvoering", "Afgerond"].map((filter) => `<button class="filter-chip ${activeFilter === filter ? "active" : ""}" type="button" data-filter="${filter}">${filter}</button>`).join("")}<span class="search-box">⌕ <input id="challengeSearch" placeholder="Zoek een challenge" aria-label="Zoek een challenge"></span></div>
+  return `<div class="challenges-page"><div class="page-heading"><div><p class="eyebrow">Verkennen en groeien</p><h1>Mijn challenges</h1><p>Jouw nieuwsgierigheid is het begin van elke challenge.</p></div><button class="primary-button" type="button" data-action="new-challenge"><span class="icon-plus" aria-hidden="true">＋</span> Nieuwe challenge</button></div>
+  <div class="filter-row">${["Alles", "In uitvoering", "Afgerond"].map((filter) => `<button class="filter-chip ${activeFilter === filter ? "active" : ""}" type="button" data-filter="${filter}">${filter}</button>`).join("")}<span class="search-box">⌕ <label class="visually-hidden" for="challengeSearch">Zoek een challenge</label><input id="challengeSearch" placeholder="Zoek een challenge"></span></div>
   <div class="cards-grid" id="challengeCards">${visible.map((challenge) => `<article class="feature-card challenge-card" data-search="${escapeHtml(challenge.title.toLowerCase())}">
     <div class="feature-body"><div class="challenge-card-heading"><span class="challenge-card-thumb">${challenge.imageData ? `<img class="challenge-card-image" src="${challenge.imageData}" alt="">` : `<span class="challenge-card-fallback">${escapeHtml(challenge.icon || "🌿")}</span>`}</span><div class="challenge-card-name"><h3 data-address-preserve>${escapeHtml(challenge.title)}</h3><span class="feature-tag" data-address-preserve>${escapeHtml(challenge.status)}</span></div></div><p data-address-preserve>${escapeHtml(challenge.description)}</p><div class="progress-wrap"><span class="progress-track" style="flex:1"><span class="progress-fill" style="width:${Number(challenge.progress) || 0}%"></span></span><span class="progress-number">${Number(challenge.progress) || 0}%</span></div><div class="card-actions"><span class="card-meta">Eind ${safeDate(challenge.end)}</span><button class="small-button" type="button" data-route="challenge:${escapeHtml(challenge.id)}">Open challenge →</button></div></div>
-  </article>`).join("") || `<p class="empty-note">Je hebt nog geen challenges in deze categorie.</p>`}</div>`;
+  </article>`).join("") || `<p class="empty-note">Je hebt nog geen challenges in deze categorie.</p>`}</div></div>`;
 }
 
-function challengeDetailPage(id) {
+function challengeDetailPageLegacy(id) {
   const challenge = challenges.find((item) => item.id === id);
   if (!challenge) return `<div class="page-heading"><div><p class="eyebrow">Challenge</p><h1>Challenge niet gevonden</h1><p>Deze challenge bestaat niet (meer).</p></div><button class="secondary-button" data-route="challenges">← Terug naar challenges</button></div>`;
   const logs = challenge.logs || [];
@@ -1101,6 +1177,35 @@ function challengeDetailPage(id) {
     ].map(([name, label]) => `<div class="field full"><label for="reflection-${name}">${label}</label><textarea id="reflection-${name}" name="${name}">${escapeHtml(challenge.reflection?.[name] || "")}</textarea></div>`).join("")}<div class="field full"><button class="small-button" type="submit">Reflectie opslaan</button></div></form></section>
     <section class="panel detail-panel"><h2>Reflectiegesprek</h2><p>Bespreek deze onderdelen met je coach. Geef elk onderdeel een score van 1 (basis) tot 4 (helemaal volledig).</p>${Object.entries(rubricDescriptions).map(([item, descriptions]) => `<div class="rubric-row"><label for="rubric-${item}">${item}<span id="rubric-value-${item}">2 / 4</span></label><input id="rubric-${item}" type="range" min="1" max="4" value="2" data-rubric="${item}"><details class="rubric-explanation"><summary>Bekijk scorebeschrijvingen</summary><div class="rubric-levels">${descriptions.map((description, index) => `<span><b>${index + 1}. ${["Basis", "Beter", "Redelijk volledig", "Helemaal volledig"][index]}</b><br>${escapeHtml(description)}</span>`).join("")}</div></details></div>`).join("")}</section>` : ""}
   </div><aside class="detail-aside"><section class="panel detail-panel"><h2>In het kort</h2><span class="detail-label">Voortgang</span><div class="progress-wrap" style="margin:8px 0 18px"><span class="progress-track" style="flex:1"><span class="progress-fill" data-progress-fill style="width:${Number(challenge.progress) || 0}%"></span></span><span class="progress-number" data-progress-number>${Number(challenge.progress) || 0}%</span></div>${challengeComplete ? `<button class="secondary-button" type="button" data-action="reopen-challenge" data-id="${escapeHtml(challenge.id)}">Markeer als in uitvoering</button>` : `<button class="primary-button" type="button" data-action="complete-challenge" data-id="${escapeHtml(challenge.id)}" ${challenge.progress < 100 || !preparationComplete ? "disabled title=\"Vul de voorbereiding in en vink alle stappen af\"" : ""}>Markeer als afgerond</button>`}<span class="detail-label" style="display:block;margin-top:18px">Privé / openbaar</span><p>Je kunt een afgeronde challenge delen met anderen. Je persoonlijke reflecties blijven privé.</p><button class="secondary-button" type="button" data-action="share-challenge">Inspireer anderen!</button></section></aside></div>`;
+}
+
+function challengeDetailPage(id) {
+  const challenge = challenges.find((item) => item.id === id);
+  if (!challenge) return `<div class="page-heading"><div><p class="eyebrow">Challenge</p><h1>Challenge niet gevonden</h1><p>Deze challenge bestaat niet meer.</p></div><button class="secondary-button" data-route="challenges">← Terug naar challenges</button></div>`;
+  const milestones = challenge.milestones || [];
+  const completedSteps = milestones.filter((item) => item.done).length;
+  const progress = milestones.length ? Math.round((completedSteps / milestones.length) * 100) : (Number(challenge.progress) || 0);
+  const nextMilestone = milestones.find((item) => !item.done);
+  const nextAction = nextMilestone?.title || (challenge.status === "Afgerond" ? "Je challenge is afgerond" : "Vul je eerste stap in");
+  const worlds = (challenge.selectedWorlds || []).join(" · ");
+  const logs = challenge.logs || [];
+  const coachFeedback = challenge.coachFeedback || [];
+  const startDate = challenge.start ? safeDate(challenge.start, { day: "numeric", month: "long", year: "numeric" }) : "Nog niet gepland";
+  const endDate = challenge.deadline || challenge.end ? safeDate(challenge.deadline || challenge.end, { day: "numeric", month: "long", year: "numeric" }) : "Nog niet gepland";
+  return `<div class="challenge-detail-page">
+    <button class="text-button challenge-back" type="button" data-route="challenges">← Mijn challenges</button>
+    <header class="challenge-hero">
+      <div class="challenge-hero-main">${challengeImage(challenge, "challenge-detail-hero-image")}<div><p class="eyebrow" data-challenge-progress data-address-preserve>${escapeHtml(challenge.status || "Idee")} · ${progress}%</p><h1 data-address-preserve>${escapeHtml(challenge.title)}</h1><p data-address-preserve>${escapeHtml(challenge.description || challenge.why || "Wat wil je vandaag ontdekken?")}</p></div></div>
+      <div class="challenge-hero-action"><div class="challenge-progress-ring" data-progress-ring role="img" aria-label="${progress}% voltooid" style="--challenge-progress:${progress * 3.6}deg"><span data-progress-number>${progress}%</span></div><div><span>Volgende stap</span><strong data-challenge-next data-address-preserve>${escapeHtml(nextAction)}</strong></div><button class="primary-button" type="button" data-action="edit-challenge" data-id="${escapeHtml(challenge.id)}">Ga verder met mijn challenge <span aria-hidden="true">→</span></button></div>
+    </header>
+    <div class="challenge-detail-grid">
+      <section class="panel challenge-detail-card challenge-steps-card" aria-labelledby="challengeStepsTitle"><div class="challenge-card-heading"><div><p class="eyebrow">Mijn vooruitgang</p><h2 id="challengeStepsTitle">Mijn stappen</h2></div><span class="challenge-step-count">${completedSteps}/${milestones.length}</span></div>${milestones.map((item, index) => `<label class="milestone-item ${item.done ? "done" : ""}"><input type="checkbox" data-milestone="${index}" data-id="${escapeHtml(challenge.id)}" ${item.done ? "checked" : ""}><span data-address-preserve>${escapeHtml(item.title)}</span></label>`).join("") || `<p class="empty-note">Voeg je eerste kleine stap toe.</p>`}<button class="secondary-button" type="button" data-action="edit-challenge" data-id="${escapeHtml(challenge.id)}">Stappen aanpassen</button></section>
+      <section class="panel challenge-detail-card challenge-discovery-card" aria-labelledby="challengeDiscoveryTitle"><div class="challenge-card-heading"><div><p class="eyebrow">Mijn ontdekking</p><h2 id="challengeDiscoveryTitle">Wat beweegt mij?</h2></div></div><dl class="challenge-discovery-list"><div><dt>Motivatie</dt><dd data-address-preserve>${escapeHtml(challenge.why || "Nog niet ingevuld")}</dd></div><div><dt>Wat ik wil leren</dt><dd data-address-preserve>${escapeHtml(challenge.learning || "Nog niet ingevuld")}</dd></div><div><dt>Agora-werelden</dt><dd>${worlds || "Nog niet gekozen"}</dd></div><div><dt>Eindproduct</dt><dd data-address-preserve>${escapeHtml(challenge.how || "Nog niet ingevuld")}</dd></div></dl><details><summary>Meer details</summary><p data-address-preserve>${escapeHtml(challenge.importance || "De waaromvraag is nog niet ingevuld.")}</p>${challenge.worldWhy ? `<p data-address-preserve>${escapeHtml(challenge.worldWhy)}</p>` : ""}</details></section>
+      <section class="panel challenge-detail-card challenge-log-card" aria-labelledby="challengeLogTitle"><div class="challenge-card-heading"><div><p class="eyebrow">Mijn ervaringen</p><h2 id="challengeLogTitle">Mijn logboek</h2></div></div><form class="log-form" data-form="log" data-id="${escapeHtml(challenge.id)}"><label for="challenge-log-entry">Wat heb je vandaag ontdekt?</label><textarea id="challenge-log-entry" name="entry" required placeholder="Wat deed je, wat viel je op?"></textarea><button class="small-button" type="submit">Logboek-item toevoegen</button></form><div class="log-entries">${logs.slice().reverse().map((entry) => `<div class="log-entry"><strong>${escapeHtml(entry.date)}</strong><p data-address-preserve>${escapeHtml(entry.text)}</p></div>`).join("") || `<p class="empty-note">Wat wil je vandaag ontdekken?</p>`}</div></section>
+      <section class="panel challenge-detail-card challenge-coach-card" aria-labelledby="challengeCoachTitle"><div class="challenge-card-heading"><div><p class="eyebrow">Samen groeien</p><h2 id="challengeCoachTitle">Coach & feedback</h2></div></div>${coachFeedback.map((item) => `<div class="coach-feedback"><span class="coach-feedback-icon">♡</span><div><strong>Marit de Vries <small>${escapeHtml(item.date)}</small></strong><p data-address-preserve>${escapeHtml(item.text)}</p></div></div>`).join("") || `<p class="empty-note">Er is nog geen coachfeedback. Je kunt wel een gesprek plannen.</p>`}<button class="text-button" type="button" data-route="coaching">Naar Coach & feedback →</button></section>
+      <section class="panel challenge-detail-card challenge-planning-card" aria-labelledby="challengePlanningTitle"><div class="challenge-card-heading"><div><p class="eyebrow">Mijn planning</p><h2 id="challengePlanningTitle">Datums</h2></div></div><dl class="challenge-planning-list"><div><dt>Begindatum</dt><dd>${startDate}</dd></div><div><dt>Einddatum</dt><dd>${endDate}</dd></div><div><dt>Samenwerking</dt><dd data-address-preserve>${challenge.participants?.length ? challenge.participants.map(escapeHtml).join(", ") : challenge.otherGroupMembers === 0 ? "Zelfstandig" : Number.isInteger(challenge.otherGroupMembers) && challenge.otherGroupMembers > 0 ? `${challenge.otherGroupMembers} groepslid${challenge.otherGroupMembers === 1 ? "" : "en"} (namen niet ingevuld)` : "Nog niet ingevuld"}</dd></div></dl></section>
+    </div>
+  </div>`;
 }
 
 const workshops = [
@@ -1183,11 +1288,11 @@ function syncWorkshopAgendaFromSignups() {
 }
 
 function workshopsPage() {
-  return `<div class="page-heading"><div><p class="eyebrow">Samen leren</p><h1>Workshops</h1><p>Probeer iets nieuws. We controleren je agenda en waarschuwen als een afspraak binnen 30 minuten van een workshop ligt.</p></div><span class="privacy-label">Workshops aanmaken: voor coaches</span></div><div class="cards-grid">${workshops.map((workshop) => {
+  return `<div class="workshops-page"><div class="page-heading"><div><p class="eyebrow">Samen leren</p><h1>Workshops</h1><p>Probeer iets nieuws. We controleren je agenda en waarschuwen als een afspraak binnen 30 minuten van een workshop ligt.</p></div><span class="privacy-label">Workshops aanmaken: voor coaches</span></div><div class="cards-grid">${workshops.map((workshop) => {
     const signed = workshopSignups.includes(workshop.id);
     const availability = workshopAvailability(workshop);
     return `<article class="feature-card workshop-card"><div class="feature-visual ${workshop.color}"><span class="feature-emoji">${workshop.icon}</span><span class="feature-tag">${escapeHtml(workshop.spots)}</span></div><div class="feature-body"><h3>${escapeHtml(workshop.title)}</h3><p>${escapeHtml(workshop.text)}</p><div class="card-meta"><span>${safeDate(workshop.date, { weekday: "long", day: "numeric", month: "long" })}</span><span>${escapeHtml(workshop.time)}</span></div><div class="availability ${availability.available ? "available" : "conflict"}"><span>${availability.available ? "✓" : "!"}</span><span><strong>${availability.available ? "Volgens je agenda beschikbaar" : "Let op: korte tussenruimte"}</strong><small>${escapeHtml(availability.message)}</small></span></div><div class="card-actions"><span class="card-meta">Begeleider: ${workshop.id === "fruit" ? "Juf Noor" : "Coach Marit"}</span><button class="${signed ? "secondary-button" : "small-button"}" type="button" data-action="signup" data-id="${workshop.id}">${signed ? "Aangemeld ✓" : "Ik doe mee"}</button></div></div></article>`;
-  }).join("")}</div>`;
+  }).join("")}</div></div>`;
 }
 
 const inspirations = [
@@ -1197,7 +1302,7 @@ const inspirations = [
 ];
 
 function inspirationPage() {
-  return `<div class="page-heading"><div><p class="eyebrow">Ideeën groeien als je ze deelt</p><h1>Inspiratie</h1><p>Bekijk afgeronde challenges van andere leerlingen. Misschien begint hier jouw volgende idee.</p></div></div><div class="cards-grid">${inspirations.map((item, index) => `<article class="feature-card"><div class="feature-visual ${item.color}"><span class="feature-emoji">${item.icon}</span><span class="feature-tag">Afgerond · openbaar</span></div><div class="feature-body"><h3 data-address-preserve>${escapeHtml(item.title)}</h3><p data-address-preserve>${escapeHtml(item.text)}</p><div class="card-meta"><span data-address-preserve>${escapeHtml(item.author)}</span><span data-address-preserve>${escapeHtml(item.tags)}</span></div><div class="card-actions"><span class="privacy-label">Gedeeld met toestemming</span><button class="small-button" type="button" data-action="copy-inspiration" data-index="${index}">Gebruik als inspiratie ↗</button></div></div></article>`).join("")}</div><div class="coach-note"><span>🌿</span><div><strong>Jouw verhaal kan een ander op weg helpen</strong><p>Een challenge wordt pas hier zichtbaar als jij die na afronding zelf openbaar maakt. Persoonlijke notities en reflecties blijven privé.</p></div></div>`;
+  return `<div class="inspiration-page"><div class="page-heading"><div><p class="eyebrow">Ideeën groeien als je ze deelt</p><h1>Inspiratie</h1><p>Bekijk afgeronde challenges van andere leerlingen. Misschien begint hier jouw volgende idee.</p></div></div><div class="cards-grid">${inspirations.map((item, index) => `<article class="feature-card"><div class="feature-visual ${item.color}"><span class="feature-emoji">${item.icon}</span><span class="feature-tag">Afgerond · openbaar</span></div><div class="feature-body"><h3 data-address-preserve>${escapeHtml(item.title)}</h3><p data-address-preserve>${escapeHtml(item.text)}</p><div class="card-meta"><span data-address-preserve>${escapeHtml(item.author)}</span><span data-address-preserve>${escapeHtml(item.tags)}</span></div><div class="card-actions"><span class="privacy-label">Gedeeld met toestemming</span><button class="small-button" type="button" data-action="copy-inspiration" data-index="${index}">Gebruik als inspiratie ↗</button></div></div></article>`).join("")}</div><div class="coach-note"><span>🌿</span><div><strong>Jouw verhaal kan een ander op weg helpen</strong><p>Een challenge wordt pas hier zichtbaar als jij die na afronding zelf openbaar maakt. Persoonlijke notities en reflecties blijven privé.</p></div></div></div>`;
 }
 
 function agendaPage() {
@@ -1780,14 +1885,161 @@ async function submitMessage(form) {
   }
 }
 
+function locationDistributionMarkup(distribution) {
+  if (!distribution) return "Onbekend";
+  const labels = [
+    ["workplace", "Werkplek"],
+    ["schoolElsewhere", "elders in school"],
+    ["outside", "buiten"],
+    ["workField", "werkveld"],
+  ];
+  const parts = labels
+    .filter(([key]) => typeof distribution[key] === "number")
+    .map(([key, label]) => `${label} ${Math.round(distribution[key])}%`);
+  return parts.length ? parts.join(" · ") : "Onbekend";
+}
+
+function portfolioStatusLabel(row) {
+  if (row.statusCategory === "not-started") return "Nog niet gestart";
+  if (row.statusCategory === "started") return "Gestart";
+  if (row.statusCategory === "completed") return "Voltooid";
+  return "Onbekend";
+}
+
+function portfolioTableMarkup(rows) {
+  if (!rows.length) {
+    return `<div class="portfolio-empty"><h3>Nog geen challenges</h3><p>Maak in Challenges een eerste challenge. Deze tabel wordt daaruit automatisch gevuld.</p><button class="small-button" type="button" data-route="challenges">Naar Challenges</button></div>`;
+  }
+  return `<div class="portfolio-table-wrap"><table class="portfolio-table"><thead><tr><th scope="col">Challenge</th><th scope="col">Werelden</th><th scope="col">Locatieverdeling</th><th scope="col">Andere groepsleden</th><th scope="col">Voortgang</th><th scope="col">Deadline</th><th scope="col"><span class="visually-hidden">Wijzigen</span></th></tr></thead><tbody>${rows.map((row) => {
+    const deadlineText = row.deadline ? safeDate(row.deadline, { day: "numeric", month: "long", year: "numeric" }) : "Onbekend";
+    const remainingText = row.remainingDays === null
+      ? ""
+      : row.remainingDays < 0
+        ? `${Math.abs(row.remainingDays)} dag${Math.abs(row.remainingDays) === 1 ? "" : "en"} verstreken`
+        : `${row.remainingDays} dag${row.remainingDays === 1 ? "" : "en"} resterend`;
+    return `<tr><td data-label="Challenge"><strong>${escapeHtml(row.title)}</strong><small>${escapeHtml(row.category || "Status onbekend")}</small></td><td data-label="Werelden">${row.worlds.length ? row.worlds.map(escapeHtml).join(" · ") : "Onbekend"}</td><td data-label="Locatieverdeling">${escapeHtml(locationDistributionMarkup(row.locationDistribution))}</td><td data-label="Andere groepsleden">${row.otherGroupMembers === null ? "Onbekend" : escapeHtml(String(row.otherGroupMembers))}</td><td data-label="Voortgang"><span class="portfolio-status portfolio-status-${row.statusCategory}">${portfolioStatusLabel(row)}</span><small>${row.progress === null ? "Voortgang onbekend" : `${row.progress}%`}</small></td><td data-label="Deadline"><strong>${escapeHtml(deadlineText)}</strong>${remainingText ? `<small>${escapeHtml(remainingText)}</small>` : ""}</td><td data-label="Wijzigen"><button class="text-button" type="button" data-route="challenge:${escapeHtml(row.id)}">Bekijken</button></td></tr>`;
+  }).join("")}</tbody></table></div>`;
+}
+
+function updatePortfolioTable() {
+  const content = document.querySelector("#portfolioTableContent");
+  const search = document.querySelector("#portfolioSearch");
+  const progressFilter = document.querySelector("#portfolioProgressFilter");
+  const worldFilter = document.querySelector("#portfolioWorldFilter");
+  const deadlineFilter = document.querySelector("#portfolioDeadlineFilter");
+  if (!content) return;
+
+  const portfolio = derivePortfolio(challenges, dateKey(new Date()));
+  const query = search?.value.trim().toLocaleLowerCase("nl-NL") || "";
+  const progressValue = progressFilter?.value || "all";
+  const worldValue = worldFilter?.value || "all";
+  const deadlineValue = deadlineFilter?.value || "all";
+  const filtered = portfolio.rows.filter((row) => {
+    if (query && !row.title.toLocaleLowerCase("nl-NL").includes(query)) return false;
+    if (progressValue !== "all" && row.statusCategory !== progressValue) return false;
+    if (worldValue !== "all" && !row.worlds.includes(worldValue)) return false;
+    if (deadlineValue === "missing" && row.deadline) return false;
+    if (deadlineValue === "upcoming" && !(row.deadline && row.statusCategory !== "completed" && row.remainingDays !== null && row.remainingDays >= 0)) return false;
+    if (deadlineValue === "expired" && !(row.deadline && row.statusCategory !== "completed" && row.remainingDays !== null && row.remainingDays < 0)) return false;
+    if (deadlineValue === "missing" && row.deadline) return false;
+    return true;
+  });
+  content.innerHTML = portfolioTableMarkup(filtered);
+}
+
 function portfolioPage() {
-  return `<div class="page-heading"><div><p class="eyebrow">Jouw ontwikkeling in beeld</p><h1>Groeiportfolio</h1><p>Bewaar je mooiste werk, inzichten en momenten op één plek.</p></div><button class="secondary-button" type="button" data-action="portfolio-item">＋ Bewijs toevoegen</button></div>
-  <section class="portfolio-banner"><h2>Jij bent meer dan één cijfer.</h2><p>Verzamel hier je eindproducten, feedback en reflecties. Zo zie je hoe je groeit — in je challenges, je vaardigheden en je zelfvertrouwen.</p></section>
-  <div class="portfolio-grid"><article class="panel portfolio-tile"><span class="tile-icon">🎨</span><h3>Wat ik heb gemaakt</h3><p>Bewaar foto's, documenten, links of presentaties van je eindproducten.</p></article><article class="panel portfolio-tile"><span class="tile-icon">💬</span><h3>Feedback die me helpt</h3><p>Verzamel tips van je coach, klasgenoten en experts.</p></article><article class="panel portfolio-tile"><span class="tile-icon">🌱</span><h3>Mijn groei</h3><p>Kijk terug op wat je hebt geleerd en waar je trots op bent.</p></article></div>
-  <div class="coach-note"><span>✨</span><div><strong>Tip: neem ook je kleine successen mee</strong><p>Een eerste poging, een goede vraag of doorzetten toen iets lastig was: dat zijn allemaal stappen in jouw leerproces.</p></div></div>`;
+  const portfolio = derivePortfolio(challenges, dateKey(new Date()));
+  const worldMax = Math.max(1, ...Object.values(portfolio.worldCounts));
+  const locationValues = Object.values(portfolio.locations).filter((value) => typeof value === "number");
+  const knownProgress = portfolio.progress.notStarted + portfolio.progress.started + portfolio.progress.completed;
+  const completedPercent = knownProgress ? Math.round(portfolio.progress.completed / knownProgress * 100) : 0;
+  const startedPercent = knownProgress ? Math.round(portfolio.progress.started / knownProgress * 100) : 0;
+  const notStartedPercent = knownProgress ? Math.max(0, 100 - completedPercent - startedPercent) : 0;
+  const worldCount = Object.values(portfolio.worldCounts).filter((count) => count > 0).length;
+  const collaborationMax = Math.max(1, portfolio.collaboration.solo, portfolio.collaboration.together);
+  const collaborationKnown = portfolio.collaboration.solo + portfolio.collaboration.together;
+
+  const worldBars = portfolioWorlds.map((world) => {
+    const count = portfolio.worldCounts[world];
+    return `<div class="portfolio-world-row"><div><span>${world}</span><strong>${count}</strong></div><div class="portfolio-world-track" role="img" aria-label="${world}: ${count} challenges"><span style="width:${count / worldMax * 100}%"></span></div></div>`;
+  }).join("");
+
+  const locationBars = Object.entries(portfolio.locations).map(([label, value]) => {
+    if (typeof value !== "number") {
+      return `<div class="portfolio-location-row"><span>${label}</span><strong>Onbekend</strong></div>`;
+    }
+    return `<div class="portfolio-location-row"><div><span>${label}</span><strong>${Math.round(value)}%</strong></div><div class="portfolio-location-track" role="img" aria-label="${label}: ${Math.round(value)} procent"><span style="width:${Math.round(value)}%"></span></div></div>`;
+  }).join("");
+
+  const profileName = powerPagesAccess.displayName || "leerling";
+  return `<div class="portfolio-dashboard">
+    <header class="portfolio-hero">
+      <div>
+        <p class="eyebrow">Groeiportfolio</p>
+        <h1>Hoi ${escapeHtml(profileName)}, kijk hoe ver je al bent gekomen</h1>
+        <p>Je Challenges worden automatisch omgezet in inzicht. Kleine stappen tellen mee.</p>
+      </div>
+      <div class="portfolio-hero-mark" aria-hidden="true"><span>🌱</span></div>
+    </header>
+
+    <div class="portfolio-stat-grid">
+      <article class="portfolio-stat-card"><span class="portfolio-stat-icon">◎</span><div><strong>${portfolio.rows.length}</strong><span>Challenges totaal</span></div></article>
+      <article class="portfolio-stat-card accent"><span class="portfolio-stat-icon">✓</span><div><strong>${portfolio.progress.completed}</strong><span>Voltooid</span></div></article>
+      <article class="portfolio-stat-card"><span class="portfolio-stat-icon">◷</span><div><strong>${portfolio.deadlines.upcoming}</strong><span>Aankomende deadlines</span></div></article>
+      <article class="portfolio-stat-card"><span class="portfolio-stat-icon">◉</span><div><strong>${worldCount}</strong><span>Werelden verkend</span></div></article>
+    </div>
+
+    <div class="portfolio-dashboard-grid">
+      <section class="panel portfolio-card portfolio-progress-card" aria-labelledby="progressInsightTitle">
+        <div class="portfolio-card-heading"><div><p class="eyebrow">Voortgang</p><h2 id="progressInsightTitle">Jouw Challenges</h2></div></div>
+        ${knownProgress
+          ? `<div class="portfolio-progress-layout"><div class="portfolio-progress-ring" role="img" aria-label="${completedPercent}% voltooid, ${startedPercent}% gestart, ${notStartedPercent}% nog niet gestart" style="--ring-completed:${completedPercent * 3.6}deg;--ring-started:${(completedPercent + startedPercent) * 3.6}deg"><div><strong>${completedPercent}%</strong><span>voltooid</span></div></div><div class="portfolio-progress-legend"><div><i class="completed"></i><span>Voltooid</span><strong>${portfolio.progress.completed}</strong></div><div><i class="started"></i><span>Gestart</span><strong>${portfolio.progress.started}</strong></div><div><i class="not-started"></i><span>Nog niet gestart</span><strong>${portfolio.progress.notStarted}</strong></div></div></div>`
+          : `<p class="portfolio-empty-inline">Nog geen Challenge-status om te tonen.</p>`}
+        ${portfolio.progress.unknown ? `<p class="portfolio-chart-note">${portfolio.progress.unknown} Challenge(s) heeft een onbekende status.</p>` : ""}
+      </section>
+
+      <section class="panel portfolio-card portfolio-world-card" aria-labelledby="worldInsightTitle">
+        <div class="portfolio-card-heading"><div><p class="eyebrow">Verkenning</p><h2 id="worldInsightTitle">Werelden</h2></div></div>
+        <div class="portfolio-world-list">${worldBars}</div>
+        <p class="portfolio-chart-note">Een challenge kan in meerdere werelden tellen.</p>
+      </section>
+
+      <section class="panel portfolio-card portfolio-deadline-card" aria-labelledby="deadlineInsightTitle">
+        <div class="portfolio-card-heading"><div><p class="eyebrow">Planning</p><h2 id="deadlineInsightTitle">Deadlines</h2></div></div>
+        <div class="portfolio-deadline-hero"><strong>${portfolio.deadlines.upcoming}</strong><span>aankomend</span></div>
+        <div class="portfolio-deadline-list"><div><span>Verstreken</span><strong>${portfolio.deadlines.expired}</strong></div><div><span>Zonder datum</span><strong>${portfolio.deadlines.unknown}</strong></div></div>
+        <p class="portfolio-chart-note">Voltooide Challenges tellen niet mee als open deadline.</p>
+      </section>
+
+      <section class="panel portfolio-card portfolio-collaboration-card" aria-labelledby="collaborationInsightTitle">
+        <div class="portfolio-card-heading"><div><p class="eyebrow">Samenwerking</p><h2 id="collaborationInsightTitle">Alleen of samen</h2></div></div>
+        ${collaborationKnown
+          ? `<div class="portfolio-collaboration-layout"><div class="portfolio-solo-ring" role="img" aria-label="${portfolio.collaboration.solo} zelfstandig en ${portfolio.collaboration.together} samenwerkend"><span>${portfolio.collaboration.solo}</span><small>alleen</small></div><div class="portfolio-collaboration-values"><div><span>Samenwerken</span><strong>${portfolio.collaboration.together}</strong></div><div class="portfolio-collaboration-track" aria-hidden="true"><span style="width:${portfolio.collaboration.together / collaborationMax * 100}%"></span></div></div></div>`
+          : `<p class="portfolio-empty-inline">Voeg groepsleden toe in een Challenge om dit overzicht te vullen.</p>`}
+        ${portfolio.collaboration.unknown ? `<p class="portfolio-chart-note">${portfolio.collaboration.unknown} Challenge(s) heeft onbekende groepsgrootte.</p>` : `<p class="portfolio-chart-note">0 andere groepsleden betekent zelfstandig werken.</p>`}
+      </section>
+
+      <section class="panel portfolio-card portfolio-location-card" aria-labelledby="locationInsightTitle">
+        <div class="portfolio-card-heading"><div><p class="eyebrow">Locaties</p><h2 id="locationInsightTitle">Waar je werkt</h2></div></div>
+        ${locationValues.length ? `<div class="portfolio-location-list">${locationBars}</div><p class="portfolio-chart-note">Gemiddelde van volledig ingevulde verdelingen van 100%.</p>` : `<p class="portfolio-empty-inline">Voer bij een Challenge vier locatiepercentages in; dan verschijnt hier het overzicht.</p>`}
+      </section>
+    </div>
+
+    <details class="portfolio-table-panel" open>
+      <summary><span><span class="eyebrow">Alles in detail</span><strong>Challenge-overzicht</strong></span><span class="portfolio-details-action">Openen/sluiten</span></summary>
+      <div class="portfolio-controls">
+        <label for="portfolioSearch">Zoeken<input id="portfolioSearch" type="search" placeholder="Zoek op titel"></label>
+        <label for="portfolioProgressFilter">Voortgang<select id="portfolioProgressFilter" data-portfolio-filter="progress"><option value="all">Alle</option><option value="not-started">Nog niet gestart</option><option value="started">Gestart</option><option value="completed">Voltooid</option><option value="unknown">Onbekend</option></select></label>
+        <label for="portfolioWorldFilter">Wereld<select id="portfolioWorldFilter" data-portfolio-filter="world"><option value="all">Alle werelden</option>${portfolioWorlds.map((world) => `<option value="${world}">${world}</option>`).join("")}</select></label>
+        <label for="portfolioDeadlineFilter">Deadline<select id="portfolioDeadlineFilter" data-portfolio-filter="deadline"><option value="all">Alle</option><option value="upcoming">Aankomend</option><option value="expired">Verstreken</option><option value="missing">Geen deadline</option></select></label>
+      </div>
+      <div id="portfolioTableContent">${portfolioTableMarkup(portfolio.rows)}</div>
+    </details>
+  </div>`;
 }
 
 function render() {
+  syncMessagesNavDot();
   if (powerPagesAccess.mode === "powerpages" && powerPagesAccess.status !== "ready") {
     const accessMessages = {
       "signed-out": ["Log in met je schoolaccount", "Meld je aan via de Microsoft-accountknop bovenaan."],
@@ -1848,6 +2100,14 @@ authAction.addEventListener("click", async () => {
   signOutFromPowerPages();
 });
 
+document.addEventListener("click", (event) => {
+  if (event.target.closest('.nav-link[data-route="messages"]')) {
+    messagesRead = true;
+    save("agora-messages-read", true);
+    syncMessagesNavDot();
+  }
+}, true);
+
 document.addEventListener("click", async (event) => {
   const retryButton = event.target.closest('[data-action="retry-access"]');
   if (!retryButton) return;
@@ -1859,26 +2119,196 @@ document.addEventListener("click", async (event) => {
 });
 
 function openChallengeModal(existingId = "") {
+  modalReturnFocus = document.activeElement;
   const existing = challenges.find((item) => item.id === existingId);
-  selectedChallengeImage = existing?.imageData || "";
-  modalRoot.innerHTML = `<div class="modal-backdrop" data-action="backdrop-close"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <div class="modal-head"><div><h2 id="modalTitle">${existing ? "Challenge bewerken" : "Een nieuwe challenge"}</h2><p>Begin bij je nieuwsgierigheid. Je kunt je plan later altijd aanpassen.</p></div><button class="close-button" type="button" data-action="close-modal" aria-label="Venster sluiten">×</button></div>
-    <form data-form="challenge" data-id="${escapeHtml(existingId)}"><div class="form-grid">
-      <div class="field full"><label for="challenge-title">Titel van je challenge *</label><input id="challenge-title" name="title" required maxlength="90" value="${escapeHtml(existing?.title || "")}" placeholder="Bijvoorbeeld: een mini-moestuin op het plein"></div>
-      <div class="field full"><label for="challenge-image">Afbeelding bij je challenge (optioneel)</label><input id="challenge-image" type="file" accept="image/*"><small class="field-hint">Kies een eigen afbeelding. De afbeelding wordt verkleind en alleen in deze browser opgeslagen.</small><div class="image-preview ${selectedChallengeImage ? "" : "empty"}" id="challengeImagePreview">${selectedChallengeImage ? `<img src="${selectedChallengeImage}" alt="Voorbeeld van de challenge-afbeelding"><button class="small-button" type="button" data-action="remove-challenge-image">Afbeelding verwijderen</button>` : "Nog geen afbeelding gekozen"}</div></div>
-      <div class="field full"><label for="challenge-why">Waarom wil je deze challenge doen? *</label><textarea id="challenge-why" name="why" required>${escapeHtml(existing?.why || "")}</textarea></div>
-      <div class="field full"><label for="challenge-learning">Wat wil je leren? *</label><textarea id="challenge-learning" name="learning" required>${escapeHtml(existing?.learning || "")}</textarea></div>
-      <div class="field full"><label for="challenge-importance">Waarom is dit belangrijk voor jouw ontwikkeling? *</label><textarea id="challenge-importance" name="importance" required>${escapeHtml(existing?.importance || "")}</textarea></div>
-      <div class="field full"><label for="challenge-how">Hoe ziet jouw eindproduct er ongeveer uit? *</label><textarea id="challenge-how" name="how" required>${escapeHtml(existing?.how || "")}</textarea></div>
-      <div class="field full"><span class="field-label">Bij welke Agora-wereld(en) past jouw challenge? *</span><div class="world-options">${worlds.map((world) => `<label><input type="checkbox" name="worlds" value="${world}" ${(existing?.selectedWorlds || []).includes(world) ? "checked" : ""}>${world}</label>`).join("")}</div></div>
-      <div class="field full"><label for="challenge-world-why">Waarom passen deze werelden bij jouw challenge? *</label><textarea id="challenge-world-why" name="worldWhy" required placeholder="Vertel wat jouw challenge met deze werelden te maken heeft.">${escapeHtml(existing?.worldWhy || "")}</textarea></div>
-      <div class="field full"><label for="challenge-participants">Klasgenoten die meedoen (optioneel)</label><input id="challenge-participants" name="participants" value="${escapeHtml((existing?.participants || []).join(", "))}" placeholder="Namen, gescheiden door komma's"></div>
-      <div class="field"><label for="challenge-start">Geplande startdatum *</label><input id="challenge-start" type="date" name="start" required value="${escapeHtml(existing?.start || "")}"></div>
-      <div class="field"><label for="challenge-end">Geplande einddatum *</label><input id="challenge-end" type="date" name="end" required value="${escapeHtml(existing?.end || "")}"></div>
-      <div class="field full"><label for="challenge-milestones">Stappenplan & voortgangsmijlpalen * (één stap per regel)</label><textarea class="tall" id="challenge-milestones" name="milestones" required placeholder="Beschrijf de stappen die je gaat zetten, één per regel.">${escapeHtml((existing?.milestones || []).map((item) => item.title).join("\n") || (existing?.steps || []).join("\n"))}</textarea></div>
-    </div><div class="modal-actions"><button class="secondary-button" type="button" data-action="close-modal">Annuleren</button><button class="primary-button" type="submit">${existing ? "Wijzigingen opslaan" : "Challenge opslaan"}</button></div></form>
+  const savedDraft = existingId ? null : loadSaved("agora-challenge-draft", null);
+  const pendingDraft = existingId ? null : (challengeWizardDraft || savedDraft);
+  const draft = existing || (pendingDraft && !challenges.some((item) => item.id === pendingDraft.id) ? pendingDraft : null) || {
+    id: `challenge-${Date.now()}`,
+    title: "",
+    description: "",
+    why: "",
+    learning: "",
+    importance: "",
+    how: "",
+    worlds: [],
+    selectedWorlds: [],
+    steps: [],
+    milestones: [],
+    participants: [],
+    otherGroupMembers: null,
+    start: "",
+    end: "",
+    deadline: "",
+  };
+  challengeWizardDraft = draft;
+  challengeWizardParticipants = Array.isArray(draft.participants) ? [...draft.participants] : [];
+  challengeWizardParticipantsEdited = false;
+  selectedChallengeImage = draft.imageData || "";
+  const previousCount = Number.isInteger(draft.otherGroupMembers) && draft.otherGroupMembers >= 0
+    && draft.otherGroupMembers !== challengeWizardParticipants.length
+    ? `<p class="challenge-members-note">Eerder is een aantal van ${draft.otherGroupMembers} vastgelegd zonder overeenkomende namen. Als je de namen wijzigt, wordt dit aantal vervangen door het aantal gekozen namen.</p>`
+    : "";
+  const initialStep = existing ? 1 : 1;
+  modalRoot.innerHTML = `<div class="modal-backdrop" data-action="backdrop-close"><section class="modal challenge-wizard" role="dialog" aria-modal="true" aria-labelledby="challengeWizardTitle" tabindex="-1">
+    <div class="modal-head"><div><p class="eyebrow">Mijn nieuwe challenge</p><h2 id="challengeWizardTitle">${existing ? "Je challenge aanvullen" : "Begin met een idee"}</h2><p>Stap <span data-challenge-wizard-step-label>1</span> van 5 · alles optioneel, behalve een titel of eerste idee.</p></div><button class="close-button" type="button" data-action="close-modal" aria-label="Venster sluiten">×</button></div>
+    <div class="challenge-wizard-progress" aria-hidden="true">${[1,2,3,4,5].map((step) => `<span class="${step === initialStep ? "active" : ""}" data-wizard-progress="${step}"></span>`).join("")}</div>
+    <form data-form="challenge-wizard" data-id="${escapeHtml(draft.id)}">
+      <div class="challenge-wizard-step" data-challenge-wizard-step="1"><p class="challenge-wizard-lead">Wat wil je ontdekken, maken, onderzoeken of veranderen?</p><label for="challenge-wizard-idea">Je eerste idee</label><textarea id="challenge-wizard-idea" name="idea" rows="4" placeholder="Bijvoorbeeld: ik wil een rustige plek maken voor vogels in de buurt.">${escapeHtml(draft.description || draft.why || "")}</textarea><div class="challenge-wizard-actions"><button class="small-button" type="button" data-action="challenge-wizard-save">Bewaar mijn idee</button><button class="primary-button" type="button" data-action="challenge-wizard-next">Volgende <span aria-hidden="true">→</span></button></div></div>
+      <div class="challenge-wizard-step" data-challenge-wizard-step="2" hidden><p class="challenge-wizard-lead">Geef je idee een naam</p><label for="challenge-wizard-title">Voorlopige titel</label><input id="challenge-wizard-title" name="title" maxlength="90" value="${escapeHtml(draft.title || "")}" placeholder="Bijvoorbeeld: Vogelvriendelijke tuin"><label for="challenge-wizard-description">Korte beschrijving (optioneel)</label><textarea id="challenge-wizard-description" name="description" rows="3">${escapeHtml(draft.description || "")}</textarea><div class="challenge-wizard-actions"><button class="secondary-button" type="button" data-action="challenge-wizard-back">← Vorige</button><button class="small-button" type="button" data-action="challenge-wizard-save">Bewaar mijn idee</button><button class="primary-button" type="button" data-action="challenge-wizard-next">Volgende <span aria-hidden="true">→</span></button></div></div>
+      <div class="challenge-wizard-step" data-challenge-wizard-step="3" hidden><p class="challenge-wizard-lead">Wat wil je leren? <span>Alles is optioneel</span></p><label for="challenge-wizard-learning">Leerdoel</label><textarea id="challenge-wizard-learning" name="learning" rows="3">${escapeHtml(draft.learning || "")}</textarea><fieldset><legend>Agora-werelden</legend><div class="world-options">${worlds.map((world) => `<label><input type="checkbox" name="worlds" value="${world}" ${(draft.selectedWorlds || []).includes(world) ? "checked" : ""}>${world}</label>`).join("")}</div></fieldset><label for="challenge-wizard-how">Hoe ziet je eindproduct eruit?</label><textarea id="challenge-wizard-how" name="how" rows="3">${escapeHtml(draft.how || "")}</textarea><div class="challenge-wizard-actions"><button class="secondary-button" type="button" data-action="challenge-wizard-back">← Vorige</button><button class="small-button" type="button" data-action="challenge-wizard-save">Bewaar mijn idee</button><button class="primary-button" type="button" data-action="challenge-wizard-next">Volgende <span aria-hidden="true">→</span></button></div></div>
+      <div class="challenge-wizard-step" data-challenge-wizard-step="4" hidden><p class="challenge-wizard-lead">Hoe wil je beginnen? <span>Alles is optioneel</span></p><label for="challenge-wizard-first-step">Je eerste stap</label><input id="challenge-wizard-first-step" name="firstStep" value="${escapeHtml((draft.milestones || draft.steps || []).map((item) => typeof item === "string" ? item : item.title)[0] || "")}" placeholder="Bijvoorbeeld: twee voorbeelden bekijken"><label for="challenge-wizard-start">Startdatum</label><input id="challenge-wizard-start" name="start" type="date" value="${escapeHtml(draft.start || "")}"><label for="challenge-wizard-deadline">Deadline</label><input id="challenge-wizard-deadline" name="deadline" type="date" value="${escapeHtml(draft.deadline || draft.end || "")}">${powerPagesAccess.mode === "demo" ? `<label for="challenge-wizard-members">Demoleerling toevoegen (optioneel)</label><p class="challenge-members-note" id="challenge-members-help">Typ een naam en kies een suggestie. De namen zijn fictief; de challenge wordt niet gedeeld en er wordt geen uitnodiging verstuurd.</p><div class="challenge-members-entry"><input id="challenge-wizard-members" type="text" autocomplete="off" aria-controls="challenge-student-options" aria-describedby="challenge-members-help challenge-members-status" placeholder="Typ de naam van een leerling"><button class="secondary-button" type="button" data-action="challenge-add-participant">Toevoegen</button></div><ul id="challenge-student-options" class="challenge-student-options" aria-label="Suggesties voor demoleerlingen" hidden></ul>` : `<p class="challenge-members-note">Leerlingen toevoegen is nog niet beschikbaar: er is geen veilige leerlingendatabase gekoppeld.</p>`}${previousCount}<p class="challenge-members-status" id="challenge-members-status" role="status" aria-live="polite"></p><ul class="challenge-members-list" aria-label="Toegevoegde leerlingen" data-challenge-participants></ul><div class="challenge-wizard-actions"><button class="secondary-button" type="button" data-action="challenge-wizard-back">← Vorige</button><button class="small-button" type="button" data-action="challenge-wizard-save">Bewaar mijn idee</button><button class="primary-button" type="button" data-action="challenge-wizard-next">Naar overzicht <span aria-hidden="true">→</span></button></div></div>
+      <div class="challenge-wizard-step" data-challenge-wizard-step="5" hidden><p class="challenge-wizard-lead">Jouw startpunt</p><div class="challenge-wizard-summary"><strong data-challenge-wizard-summary-title>${escapeHtml(draft.title || "Mijn nieuwe challenge")}</strong><p data-challenge-wizard-summary-idea>${escapeHtml(draft.description || draft.why || "Nog geen idee ingevuld")}</p><span>Je kunt alles later aanvullen.</span></div><div class="challenge-wizard-actions"><button class="secondary-button" type="button" data-action="challenge-wizard-back">← Vorige</button><button class="primary-button" type="button" data-action="challenge-wizard-save">Bewaar mijn challenge</button></div></div>
+    </form>
   </section></div>`;
-  document.querySelector("#challenge-title").focus();
+  renderChallengeParticipants();
+  document.querySelector("#challenge-wizard-idea").focus();
+}
+
+function challengeStudentSuggestions(query) {
+  const search = query.trim().toLocaleLowerCase("nl-NL");
+  if (!search || powerPagesAccess.mode !== "demo") return [];
+  return demoProfiles.filter((profile) => profile.role === "student"
+    && profile.id !== powerPagesAccess.userName
+    && profile.name.toLocaleLowerCase("nl-NL").includes(search)
+    && !challengeWizardParticipants.some((participant) => participant.toLocaleLowerCase("nl-NL") === profile.name.toLocaleLowerCase("nl-NL")));
+}
+
+function renderChallengeStudentSuggestions() {
+  const input = modalRoot.querySelector("#challenge-wizard-members");
+  const list = modalRoot.querySelector("#challenge-student-options");
+  if (!input || !list) return;
+  const matches = challengeStudentSuggestions(input.value);
+  list.innerHTML = matches.map((profile) => `<li><button type="button" data-action="challenge-select-participant" data-id="${escapeHtml(profile.id)}">Voeg ${escapeHtml(profile.name)} toe</button></li>`).join("");
+  list.hidden = matches.length === 0;
+  modalRoot.querySelector("#challenge-members-status").textContent = input.value.trim()
+    ? `${matches.length} ${matches.length === 1 ? "suggestie" : "suggesties"} beschikbaar.`
+    : "";
+}
+
+function renderChallengeParticipants() {
+  const list = modalRoot.querySelector("[data-challenge-participants]");
+  if (!list) return;
+  list.innerHTML = challengeWizardParticipants.map((name, index) => `<li><span data-address-preserve>${escapeHtml(name)}</span><button class="text-button" type="button" data-action="challenge-remove-participant" data-index="${index}" aria-label="${escapeHtml(`${name} verwijderen`)}">Verwijder</button></li>`).join("");
+}
+
+function addChallengeParticipant() {
+  const input = modalRoot.querySelector("#challenge-wizard-members");
+  const status = modalRoot.querySelector("#challenge-members-status");
+  if (!input || powerPagesAccess.mode !== "demo") return;
+  const name = input.value.trim().toLocaleLowerCase("nl-NL");
+  const student = demoProfiles.find((profile) => profile.role === "student"
+    && profile.id !== powerPagesAccess.userName && profile.name.toLocaleLowerCase("nl-NL") === name);
+  if (!student) {
+    status.textContent = "Kies een andere demoleerling uit de suggesties.";
+    input.focus();
+    return;
+  }
+  if (challengeWizardParticipants.some((participant) => participant.toLocaleLowerCase("nl-NL") === name)) {
+    status.textContent = `${student.name} is al toegevoegd.`;
+    input.focus();
+    return;
+  }
+  challengeWizardParticipants.push(student.name);
+  challengeWizardParticipantsEdited = true;
+  input.value = "";
+  renderChallengeParticipants();
+  renderChallengeStudentSuggestions();
+  status.textContent = `${student.name} toegevoegd.`;
+  input.focus();
+}
+
+function validateChallengeParticipantInput() {
+  const input = modalRoot.querySelector("#challenge-wizard-members");
+  if (!input?.value.trim()) return true;
+  modalRoot.querySelector("#challenge-members-status").textContent = "Voeg de naam eerst toe of maak het naamveld leeg.";
+  input.focus();
+  return false;
+}
+
+function syncChallengeWizardDraft() {
+  const form = document.querySelector('form[data-form="challenge-wizard"]');
+  if (!form) return null;
+  const data = new FormData(form);
+  const existing = challenges.find((item) => item.id === form.dataset.id);
+  const base = challengeWizardDraft || existing || {};
+  const firstStep = String(data.get("firstStep") || "").trim();
+  const title = String(data.get("title") || "").trim();
+  const idea = String(data.get("idea") || "").trim();
+  const description = String(data.get("description") || "").trim();
+  const selectedWorlds = data.getAll("worlds");
+  const previousMilestones = base.milestones?.length
+    ? base.milestones
+    : (base.steps || []).map((title) => ({ title, done: false }));
+  const milestones = firstStep
+    ? [{ ...(previousMilestones[0] || { done: false }), title: firstStep }, ...previousMilestones.slice(1)]
+    : previousMilestones;
+  const challenge = {
+    ...base,
+    id: form.dataset.id,
+    title: title || existing?.title || (idea ? idea.slice(0, 90) : "Mijn nieuwe challenge"),
+    description: description || idea || existing?.description || "",
+    why: idea || existing?.why || "",
+    learning: String(data.get("learning") || "").trim() || existing?.learning || "",
+    importance: existing?.importance || "",
+    how: String(data.get("how") || "").trim() || existing?.how || "",
+    worldWhy: existing?.worldWhy || "",
+    selectedWorlds: selectedWorlds.length ? selectedWorlds : (existing?.selectedWorlds || []),
+    participants: [...challengeWizardParticipants],
+    otherGroupMembers: challengeWizardParticipantsEdited ? challengeWizardParticipants.length : (base.otherGroupMembers ?? null),
+    locationDistribution: existing?.locationDistribution || null,
+    progress: existing?.progress ?? 0,
+    status: existing?.status || "Idee",
+    icon: existing?.icon || "🌿",
+    color: existing?.color || "",
+    imageData: selectedChallengeImage,
+    milestones,
+    steps: milestones.map((item) => item.title),
+    coachFeedback: existing?.coachFeedback || [],
+    startFeedback: existing?.startFeedback || "",
+    reflection: existing?.reflection || {},
+    start: String(data.get("start") || "").trim() || existing?.start || "",
+    deadline: String(data.get("deadline") || "").trim() || existing?.deadline || "",
+    end: String(data.get("deadline") || "").trim() || existing?.end || "",
+    logs: existing?.logs || [],
+  };
+  challengeWizardDraft = challenge;
+  return challenge;
+}
+
+function saveChallengeWizardDraft() {
+  const challenge = syncChallengeWizardDraft();
+  if (!challenge) return;
+  const index = challenges.findIndex((item) => item.id === challenge.id);
+  if (index >= 0) challenges[index] = challenge;
+  else challenges.unshift(challenge);
+  save("agora-challenges", challenges);
+  save("agora-challenge-draft", challenge);
+  closeModal();
+  setRoute(`challenge:${challenge.id}`);
+  toast("Je idee is opgeslagen. Je kunt het later aanvullen.");
+}
+
+function showChallengeWizardStep(step) {
+  const nextStep = Math.min(5, Math.max(1, step));
+  document.querySelectorAll("[data-challenge-wizard-step]").forEach((panel) => {
+    panel.hidden = Number(panel.dataset.challengeWizardStep) !== nextStep;
+  });
+  document.querySelectorAll("[data-wizard-progress]").forEach((marker) => {
+    marker.classList.toggle("active", Number(marker.dataset.wizardProgress) === nextStep);
+  });
+  const label = document.querySelector("[data-challenge-wizard-step-label]");
+  if (label) label.textContent = String(nextStep);
+  const title = document.querySelector(`[data-challenge-wizard-step="${nextStep}"] input, [data-challenge-wizard-step="${nextStep}"] textarea`);
+  title?.focus({ preventScroll: true });
+  syncChallengeWizardDraft();
+  if (nextStep === 5) {
+    const draft = challengeWizardDraft;
+    const summaryTitle = document.querySelector("[data-challenge-wizard-summary-title]");
+    const summaryIdea = document.querySelector("[data-challenge-wizard-summary-idea]");
+    if (summaryTitle) summaryTitle.textContent = draft?.title || "Mijn nieuwe challenge";
+    if (summaryIdea) summaryIdea.textContent = draft?.description || draft?.why || "Nog geen idee ingevuld";
+  }
 }
 
 function openEventModal(type = "", date = dateKey(agendaDate), time = "13:00") {
@@ -1959,7 +2389,7 @@ function openProfileSettingsModal() {
     </button>
   `).join("");
   modalReturnFocus = document.activeElement;
-  modalRoot.innerHTML = `<div class="modal-backdrop" data-action="backdrop-close"><section class="modal profile-settings-modal" role="dialog" aria-modal="true" aria-labelledby="profileSettingsTitle" aria-describedby="profileSettingsDescription" tabindex="-1"><div class="modal-head"><div><h2 id="profileSettingsTitle">Profiel en instellingen</h2><p id="profileSettingsDescription">Bekijk je focuspunten en pas je persoonlijke agenda- en achtergrondinstellingen aan. Deze gegevens worden in dit profiel op deze browser opgeslagen.</p><p class="profile-focus-points"><strong>${new Intl.NumberFormat("nl-NL").format(focusPoints)}</strong><span>Focuspunten</span></p></div><button class="close-button" type="button" data-action="close-modal" aria-label="Profielinstellingen sluiten">×</button></div><form data-form="profile-settings"><div class="form-grid"><fieldset class="field full profile-backgrounds"><legend>Achtergrond</legend><p class="field-hint">Kies een rustige achtergrond voor het overzicht.</p><div class="profile-background-options" role="group" aria-label="Achtergrond kiezen">${backgroundOptions}</div></fieldset><fieldset class="field full profile-workdays" aria-describedby="profileWorkdaysDescription profileWorkdaysError"><legend>Werkdagen</legend><p id="profileWorkdaysDescription" class="field-hint">Deze dagen verschijnen in Werkweek en gelden als dagen waarop je taken kunt inplannen.</p><div class="profile-workday-options">${days.map(([day, label]) => `<label><input type="checkbox" name="workdays" value="${day}" ${profileSettings.workdays.includes(day) ? "checked" : ""}><span>${label}</span></label>`).join("")}</div><p id="profileWorkdaysError" class="form-error" role="alert" hidden>Kies minimaal één werkdag.</p></fieldset><div class="field full"><label for="profile-default-view">Standaard agendaweergave</label><select id="profile-default-view" name="defaultAgendaView"><option value="day" ${profileSettings.defaultAgendaView === "day" ? "selected" : ""}>Dag</option><option value="workweek" ${profileSettings.defaultAgendaView === "workweek" ? "selected" : ""}>Werkweek</option><option value="week" ${profileSettings.defaultAgendaView === "week" ? "selected" : ""}>Week</option></select></div></div><div class="modal-actions"><button class="secondary-button" type="button" data-action="close-modal">Annuleren</button><button class="primary-button" type="submit">Instellingen opslaan</button></div></form></section></div>`;
+  modalRoot.innerHTML = `<div class="modal-backdrop" data-action="backdrop-close"><section class="modal profile-settings-modal" role="dialog" aria-modal="true" aria-labelledby="profileSettingsTitle" aria-describedby="profileSettingsDescription" tabindex="-1"><div class="modal-head"><div><h2 id="profileSettingsTitle">Profiel en instellingen</h2><p id="profileSettingsDescription">Bekijk je focuspunten en pas je persoonlijke agenda- en achtergrondinstellingen aan. Deze gegevens worden in dit profiel op deze browser opgeslagen.</p><p class="profile-focus-points"><strong>${new Intl.NumberFormat("nl-NL").format(focusPoints)}</strong><span>Focuspunten</span></p></div><button class="close-button" type="button" data-action="close-modal" aria-label="Profielinstellingen sluiten">×</button></div><form data-form="profile-settings"><div class="form-grid"><fieldset class="field full profile-backgrounds"><legend>Achtergrond</legend><p class="field-hint">Kies een rustige achtergrond.</p><div class="profile-background-options" role="group" aria-label="Achtergrond kiezen">${backgroundOptions}</div><label class="profile-background-all" for="profile-background-everywhere"><input id="profile-background-everywhere" type="checkbox" name="backgroundEverywhere" ${profileSettings.backgroundEverywhere ? "checked" : ""}><span>Achtergrond op alle subpagina's weergeven</span></label><label class="profile-overlay-setting" for="profile-overlay-slider"><span>Donkerte achtergrond</span><input id="profile-overlay-slider" name="overlayPercent" type="range" min="20" max="85" step="5" value="${profileSettings.overlayPercent}"><output id="profile-overlay-value" for="profile-overlay-slider">${profileSettings.overlayPercent}%</output></label></fieldset><fieldset class="field full profile-workdays" aria-describedby="profileWorkdaysDescription profileWorkdaysError"><legend>Werkdagen</legend><p id="profileWorkdaysDescription" class="field-hint">Deze dagen verschijnen in Werkweek en gelden als dagen waarop je taken kunt inplannen.</p><div class="profile-workday-options">${days.map(([day, label]) => `<label><input type="checkbox" name="workdays" value="${day}" ${profileSettings.workdays.includes(day) ? "checked" : ""}><span>${label}</span></label>`).join("")}</div><p id="profileWorkdaysError" class="form-error" role="alert" hidden>Kies minimaal één werkdag.</p></fieldset><div class="field full"><label for="profile-default-view">Standaard agendaweergave</label><select id="profile-default-view" name="defaultAgendaView"><option value="day" ${profileSettings.defaultAgendaView === "day" ? "selected" : ""}>Dag</option><option value="workweek" ${profileSettings.defaultAgendaView === "workweek" ? "selected" : ""}>Werkweek</option><option value="week" ${profileSettings.defaultAgendaView === "week" ? "selected" : ""}>Week</option></select></div></div><div class="modal-actions"><button class="secondary-button" type="button" data-action="close-modal">Annuleren</button><button class="primary-button" type="submit">Instellingen opslaan</button></div></form></section></div>`;
   modalRoot.querySelector('input[name="workdays"]').focus();
 }
 
@@ -2234,6 +2664,11 @@ document.addEventListener("click", (event) => {
   const routeLink = event.target.closest("[data-route]");
   if (routeLink) {
     event.preventDefault();
+    if (routeLink.dataset.route === "messages") {
+      messagesRead = true;
+      save("agora-messages-read", true);
+      syncMessagesNavDot();
+    }
     setRoute(routeLink.dataset.route);
     return;
   }
@@ -2287,6 +2722,46 @@ document.addEventListener("click", (event) => {
   }
   if (action.dataset.action === "new-challenge") openChallengeModal();
   if (action.dataset.action === "edit-challenge") openChallengeModal(action.dataset.id);
+  if (action.dataset.action === "challenge-add-participant") {
+    addChallengeParticipant();
+    return;
+  }
+  if (action.dataset.action === "challenge-select-participant") {
+    const profile = demoProfiles.find((item) => item.id === action.dataset.id && item.role === "student");
+    const input = modalRoot.querySelector("#challenge-wizard-members");
+    if (!profile || !input || powerPagesAccess.mode !== "demo") return;
+    input.value = profile.name;
+    addChallengeParticipant();
+    return;
+  }
+  if (action.dataset.action === "challenge-remove-participant") {
+    const index = Number(action.dataset.index);
+    if (!Number.isInteger(index) || index < 0 || index >= challengeWizardParticipants.length) return;
+    const [name] = challengeWizardParticipants.splice(index, 1);
+    challengeWizardParticipantsEdited = true;
+    renderChallengeParticipants();
+    renderChallengeStudentSuggestions();
+    modalRoot.querySelector("#challenge-members-status").textContent = `${name} verwijderd.`;
+    (modalRoot.querySelector("#challenge-wizard-members") || modalRoot.querySelector('[data-action="challenge-wizard-back"]'))?.focus();
+    return;
+  }
+  if (action.dataset.action === "challenge-wizard-next") {
+    if (!validateChallengeParticipantInput()) return;
+    const current = document.querySelector("[data-challenge-wizard-step]:not([hidden])");
+    if (current) showChallengeWizardStep(Number(current.dataset.challengeWizardStep) + 1);
+    return;
+  }
+  if (action.dataset.action === "challenge-wizard-back") {
+    if (!validateChallengeParticipantInput()) return;
+    const current = document.querySelector("[data-challenge-wizard-step]:not([hidden])");
+    if (current) showChallengeWizardStep(Number(current.dataset.challengeWizardStep) - 1);
+    return;
+  }
+  if (action.dataset.action === "challenge-wizard-save") {
+    if (!validateChallengeParticipantInput()) return;
+    saveChallengeWizardDraft();
+    return;
+  }
   if (action.dataset.action === "remove-challenge-image") {
     selectedChallengeImage = "";
     const fileInput = document.querySelector("#challenge-image");
@@ -2405,6 +2880,19 @@ document.addEventListener("click", (event) => {
   if (action.dataset.action === "portfolio-item") toast("Bestanden en bewijsstukken toevoegen vraagt om veilige opslag en toegangsrechten.");
 });
 
+document.addEventListener("input", (event) => {
+  if (event.target.matches("#challenge-wizard-members")) renderChallengeStudentSuggestions();
+  if (event.target.matches("#profile-overlay-slider")) {
+    const percent = setOverviewOverlay(event.target.value);
+    document.querySelector("#profile-overlay-value").textContent = `${percent}%`;
+  }
+  if (event.target.matches("#portfolioSearch")) updatePortfolioTable();
+});
+
+document.addEventListener("change", (event) => {
+  if (event.target.matches("[data-portfolio-filter]")) updatePortfolioTable();
+});
+
 document.addEventListener("submit", async (event) => {
   const form = event.target.closest("form[data-form]");
   if (!form) return;
@@ -2507,9 +2995,13 @@ document.addEventListener("submit", async (event) => {
     profileSettings = {
       workdays: selectedDays,
       defaultAgendaView: String(data.get("defaultAgendaView")),
+      backgroundEverywhere: data.get("backgroundEverywhere") === "on",
+      overlayPercent: setOverviewOverlay(Number(data.get("overlayPercent"))),
     };
     save("agora-profile-settings", profileSettings);
+    localStorage.setItem("agora-overview-overlay", String(profileSettings.overlayPercent));
     agendaView = profileSettings.defaultAgendaView;
+    applyProfileBackgroundSetting();
     closeModal();
     render();
     toast("Je profielinstellingen zijn opgeslagen.");
@@ -2575,6 +3067,47 @@ document.addEventListener("submit", async (event) => {
       toast("Voeg minimaal één stap toe aan je stappenplan.");
       return;
     }
+    const locationKeys = [
+      ["locationWorkplace", "workplace"],
+      ["locationSchoolElsewhere", "schoolElsewhere"],
+      ["locationOutside", "outside"],
+      ["locationWorkField", "workField"],
+    ];
+    const locationValues = {};
+    let locationEntryCount = 0;
+    for (const [fieldName, key] of locationKeys) {
+      const raw = String(data.get(fieldName) || "").trim();
+      if (!raw) {
+        locationValues[key] = null;
+        continue;
+      }
+      const value = Number(raw);
+      if (!Number.isInteger(value) || value < 0 || value > 100) {
+        toast("Locatiepercentages moeten hele getallen tussen 0 en 100 zijn.");
+        form.querySelector(`[name="${fieldName}"]`)?.focus();
+        return;
+      }
+      locationValues[key] = value;
+      locationEntryCount += 1;
+    }
+    if (locationEntryCount === 4) {
+      const locationSum = Object.values(locationValues).reduce((sum, value) => sum + value, 0);
+      if (locationSum !== 100) {
+        toast("Wanneer alle locatiepercentages zijn ingevuld, moet hun som 100% zijn.");
+        form.querySelector('[name="locationWorkplace"]')?.focus();
+        return;
+      }
+    }
+    const groupMembersRaw = String(data.get("otherGroupMembers") || "").trim();
+    const otherGroupMembers = groupMembersRaw
+      ? Number(groupMembersRaw)
+      : null;
+    if (otherGroupMembers !== null && (!Number.isInteger(otherGroupMembers) || otherGroupMembers < 0)) {
+      toast("Het aantal andere groepsleden moet 0 of hoger zijn.");
+      form.querySelector('[name="otherGroupMembers"]')?.focus();
+      return;
+    }
+    const deadline = String(data.get("deadline") || "").trim();
     const challenge = {
       ...(old || {}),
       id: id || `challenge-${Date.now()}`,
@@ -2597,14 +3130,17 @@ document.addEventListener("submit", async (event) => {
         return { title, done: previous?.done || false };
       }),
       participants: String(data.get("participants") || "").split(",").map((name) => name.trim()).filter(Boolean),
+      otherGroupMembers,
+      locationDistribution: locationEntryCount ? locationValues : null,
       coachFeedback: old?.coachFeedback || [],
       startFeedback: old?.startFeedback || "",
       reflection: old?.reflection || {},
       start: String(data.get("start")),
-      end: String(data.get("end")),
+      deadline,
+      end: deadline,
       logs: old?.logs || [],
     };
-    if (new Date(`${challenge.end}T00:00:00`) < new Date(`${challenge.start}T00:00:00`)) {
+    if (challenge.deadline && new Date(`${challenge.deadline}T00:00:00`) < new Date(`${challenge.start}T00:00:00`)) {
       toast("De einddatum kan niet vóór de startdatum liggen.");
       return;
     }
@@ -2874,10 +3410,22 @@ document.addEventListener("change", (event) => {
     const completed = challenge.milestones.filter((item) => item.done).length;
     challenge.progress = challenge.milestones.length ? Math.round((completed / challenge.milestones.length) * 100) : 0;
     event.target.closest(".milestone-item").classList.toggle("done", event.target.checked);
-    document.querySelector("[data-milestone-count]").textContent = `${completed}/${challenge.milestones.length}`;
+    const oldCount = document.querySelector("[data-milestone-count]");
+    if (oldCount) oldCount.textContent = `${completed}/${challenge.milestones.length}`;
+    const stepCount = document.querySelector(".challenge-step-count");
+    if (stepCount) stepCount.textContent = `${completed}/${challenge.milestones.length}`;
     document.querySelector("[data-challenge-progress]").textContent = `${challenge.status} · ${challenge.progress}%`;
-    document.querySelector("[data-progress-fill]").style.width = `${challenge.progress}%`;
-    document.querySelector("[data-progress-number]").textContent = `${challenge.progress}%`;
+    const oldFill = document.querySelector("[data-progress-fill]");
+    if (oldFill) oldFill.style.width = `${challenge.progress}%`;
+    document.querySelectorAll("[data-progress-number]").forEach((element) => { element.textContent = `${challenge.progress}%`; });
+    const ring = document.querySelector("[data-progress-ring]");
+    if (ring) {
+      ring.style.setProperty("--challenge-progress", `${challenge.progress * 3.6}deg`);
+      ring.setAttribute("aria-label", `${challenge.progress}% voltooid`);
+    }
+    const next = challenge.milestones.find((item) => !item.done);
+    const nextLabel = document.querySelector("[data-challenge-next]");
+    if (nextLabel) nextLabel.textContent = next?.title || "Je challenge is afgerond";
     const completeButton = document.querySelector("[data-action='complete-challenge']");
     if (completeButton) completeButton.disabled = challenge.progress < 100 || !isPreparationComplete(challenge);
     save("agora-challenges", challenges);
@@ -3313,6 +3861,17 @@ syncAssistantToggleLabel();
 document.addEventListener("keydown", (event) => {
   const dialog = modalRoot.querySelector('[role="dialog"]');
   if (!dialog) return;
+  if (event.key === "Enter" && event.target.matches("#challenge-wizard-members")) {
+    event.preventDefault();
+    const matches = challengeStudentSuggestions(event.target.value);
+    if (matches.length === 1) event.target.value = matches[0].name;
+    if (matches.length > 1) {
+      modalRoot.querySelector("#challenge-members-status").textContent = "Kies een leerling uit de suggesties.";
+      return;
+    }
+    addChallengeParticipant();
+    return;
+  }
   if (event.key === "Escape") {
     event.preventDefault();
     closeModal();
@@ -3342,18 +3901,30 @@ async function initializeApp() {
   appInitializationPromise = (async () => {
     powerPagesAccess = await initializePowerPagesAccess();
     if (powerPagesAccess.mode === "demo") {
-      const selectedProfile = findDemoProfile(localStorage.getItem("agora-demo-profile"));
-      powerPagesAccess = {
-        ...powerPagesAccess,
-        status: "ready",
-        role: selectedProfile.role,
-        displayName: selectedProfile.name,
-        userName: selectedProfile.id,
-        firstName: selectedProfile.firstName,
-        lastName: selectedProfile.lastName,
-        salutation: selectedProfile.salutation,
-      };
+      const storedProfileId = localStorage.getItem("agora-demo-profile");
+      if (storedProfileId) {
+        const selectedProfile = findDemoProfile(storedProfileId);
+        powerPagesAccess = {
+          ...powerPagesAccess,
+          status: "ready",
+          role: selectedProfile.role,
+          displayName: selectedProfile.name,
+          userName: selectedProfile.id,
+          firstName: selectedProfile.firstName,
+          lastName: selectedProfile.lastName,
+          salutation: selectedProfile.salutation,
+        };
+      } else {
+        powerPagesAccess = {
+          ...powerPagesAccess,
+          status: "ready",
+          role: "demo",
+          displayName: "Kies een profiel",
+          userName: "",
+        };
+      }
     }
+    syncProfileLogin(powerPagesAccess);
     syncWorkshopAgendaFromSignups();
     syncDemoVersionNotice();
     syncAssistantWidget();

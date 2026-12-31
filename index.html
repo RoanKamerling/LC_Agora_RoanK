@@ -17,10 +17,18 @@
     <script src="js/powerpages-auth.js" defer></script>
     <script src="js/messaging.js" defer></script>
     <script src="js/assistant.js" defer></script>
+    <script src="js/growth-portfolio.js" defer></script>
     <script src="js/app.js" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#app">Ga naar hoofdinhoud</a>
+    <section class="profile-login" id="profileLogin" aria-labelledby="profileLoginTitle" hidden>
+      <div class="profile-login-card">
+        <h1 id="profileLoginTitle">Welkom bij Agora!</h1>
+        <p class="profile-login-subtitle">Selecteer je profiel</p>
+        <div class="profile-login-options" id="profileLoginOptions" role="radiogroup" aria-label="Kies een profiel"></div>
+      </div>
+    </section>
     <div class="app-shell">
       <aside class="sidebar" id="sidebar">
         <button class="sidebar-close" id="sidebarClose" type="button" aria-label="Navigatiemenu sluiten">×</button>
@@ -113,7 +121,7 @@
               </section>
             </div>
             <button class="help-button" type="button" data-route="portfolio" aria-label="Hulp" title="Hulp"><span aria-hidden="true">?</span></button>
-            <button class="icon-button profile-icon-button" type="button" data-action="profile-settings" aria-label="Profiel en instellingen" aria-haspopup="dialog" title="Profiel en instellingen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20c.7-3.5 3.4-5.5 7.5-5.5s6.8 2 7.5 5.5"></path></svg></button>
+            <button class="icon-button profile-icon-button" id="profileIconButton" type="button" data-action="profile-settings" aria-label="Profiel en instellingen" aria-haspopup="dialog" title="Profiel en instellingen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20c.7-3.5 3.4-5.5 7.5-5.5s6.8 2 7.5 5.5"></path></svg></button>
           </div>
         </header>
         <div id="app" class="page-content" tabindex="-1"></div>

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Challengefasen — ontdekkingswerelden</title>
+    <link rel="stylesheet" href="challenge-route-prototypes.css">
+  </head>
+  <body>
+    <main class="prototype-shell">
+      <header class="prototype-heading">
+        <p class="prototype-eyebrow">Ontwerpprototypes · zonder bewerkingsfunctie</p>
+        <h1>Mijn ontdekkingsroute</h1>
+        <p>Bekijk de zes voorstellen voor jouw ontdekkingswereld. Dit is een losstaand voorbeeld: er worden geen challengegegevens gelezen of aangepast.</p>
+      </header>
+
+      <section class="prototype-choices" aria-label="Kies een ontwerpvoorstel">
+        <div>
+          <label for="prototypeWorld">Agora-wereld</label>
+          <select id="prototypeWorld">
+            <option value="art">Artistiek</option>
+            <option value="science">Wetenschappelijk</option>
+            <option value="art-science">Artistiek + Wetenschappelijk</option>
+          </select>
+        </div>
+        <div>
+          <label for="prototypeAge">Ontwerp voor leerjaar</label>
+          <select id="prototypeAge">
+            <option value="">Kies een leerjaar</option>
+            <option value="young">Leerjaar 1–2</option>
+            <option value="older">Leerjaar 3–6</option>
+          </select>
+        </div>
+      </section>
+
+      <section id="prototypeEmpty" class="prototype-empty">
+        <h2>Kies eerst een ontwerp</h2>
+        <p>Het leerjaar is niet bekend. Kies hierboven zelf welke wereld je wilt bekijken.</p>
+      </section>
+
+      <section id="prototypeView" hidden aria-labelledby="prototypeViewTitle">
+        <h2 id="prototypeViewTitle">Ontdekkingswereld</h2>
+        <p class="route-instructions">Bekijk een halte op de afbeelding of kies een fase in de lijst.</p>
+        <div class="route-scroll" role="region" aria-label="Landschap met acht faseknoppen">
+          <div class="route-prototype" id="prototypeMap">
+            <div class="route-picture">
+              <img class="route-art" id="prototypeArt" alt="">
+              <div id="prototypeWorldLayers" class="route-image-layers" aria-hidden="true"></div>
+              <div id="prototypePathLayer" class="route-image-layers" aria-hidden="true"></div>
+            </div>
+            <div class="route-atmosphere" aria-hidden="true"></div>
+            <div class="route-avatar-layer">
+              <span class="prototype-avatar" role="img" aria-label="Voorbeeld van een avatar, niet gekoppeld aan een profiel">👤</span>
+            </div>
+            <div id="routeStops" class="route-stops" aria-label="Fasen op de kaart"></div>
+          </div>
+        </div>
+        <p class="image-error" id="prototypeImageError" role="status" hidden>De afbeelding kon niet worden geladen. Controleer of de aangeleverde afbeelding nog in de map Challenge-achtergronden staat.</p>
+        <div class="route-details">
+          <div>
+            <h3>De acht haltes</h3>
+            <ol id="phaseList" class="phase-list"></ol>
+          </div>
+          <div class="phase-detail" aria-live="polite" aria-atomic="true">
+            <span>Je bekijkt</span>
+            <h3 id="prototypePhaseName">Voorbereiden</h3>
+            <p id="prototypeNextAction">Verken je idee en vul je voorbereiding aan.</p>
+            <p>Dit is een voorbeeld, geen wijziging van je echte challenge.</p>
+          </div>
+        </div>
+      </section>
+
+      <aside class="prototype-note">
+        <strong>Ontwerpstatus</strong>
+        <p>De afbeeldingen zijn volgens de gebruiker gemaakt met Copilot AI. Controleer de gebruiksrechten vóór publicatie. De haltes, sfeer en avatarplaatsaanduiding zijn alleen voorbeelden; er is geen koppeling met challengegegevens of een profiel.</p>
+        <details>
+          <summary>Idee voor meer wereldcombinaties</summary>
+          <p>Per leerjaarstijl kan later een basislandschap worden gecombineerd met transparante lagen voor Artistiek, Sociaal-Ethisch, Maatschappelijk, Spiritueel en Wetenschappelijk. Het pad en de avatar hebben eigen lagen. Alle beeldlagen moeten dezelfde pixelafmetingen hebben; de halteposities zijn percentages van datzelfde beeldvlak. Ontbreekt een gekozen wereldlaag, dan wordt alleen een exact passend compleet landschap gebruikt. De zes huidige afbeeldingen zijn complete landschappen; voor andere combinaties ontbreken nog assets.</p>
+          <p>Voorgestelde indeling: <code>backgrounds/Challenge-achtergronden/modulair/young/</code> en <code>older/</code>, elk met <code>basis.png</code>, <code>werelden/</code> en eventueel <code>pad.png</code>. Leg de afmetingen, bron, gebruiksrechten en acht halteposities vast in de landschapscatalogus. De huidige voorbeeldavatar blijft een afzonderlijk HTML-element.</p>
+          <p>De bestaande afbeelding Wetenschappelijk voor leerjaar 1–2 behoudt zijn eerdere uitsnede: het beeldvlak is 2521 bij 1010 pixels. Nieuwe modulaire afbeeldingen moeten juist allemaal exact even groot zijn als hun opgegeven beeldvlak.</p>
+        </details>
+      </aside>
+    </main>
+    <script src="js/challenge-phases.js"></script>
+    <script src="js/challenge-route-landscapes.js"></script>
+    <script src="challenge-route-prototypes.js"></script>
+  </body>
+</html>
