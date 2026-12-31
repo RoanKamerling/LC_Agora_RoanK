@@ -82,6 +82,32 @@ function getFeedbackRoundCount(challenge) {
   return normalizeFeedbackRounds(challenge?.feedbackRounds).length;
 }
 
+function reliableChallengePhase(challenge) {
+  if (!isObject(challenge)) return { phase: null, source: "unknown", label: "Procesfase nog niet bevestigd" };
+  const explicitPhase = validPhase(challenge.phase);
+  if (explicitPhase) {
+    return {
+      phase: explicitPhase,
+      source: "explicit",
+      label: CHALLENGE_PHASES.find((item) => item.id === explicitPhase)?.name || "Procesfase nog niet bevestigd",
+    };
+  }
+  if (["Idee", "Idee genoteerd"].includes(challenge.status)) {
+    return { phase: 1, source: "idea-status", label: "Voorbereiden" };
+  }
+  const milestones = Array.isArray(challenge.milestones)
+    ? challenge.milestones
+    : Array.isArray(challenge.steps)
+      ? challenge.steps.map((title) => ({ title: typeof title === "string" ? title : "", done: false }))
+      : [];
+  if (["Afgerond", "Voltooid"].includes(challenge.status)
+      && milestones.length > 0
+      && milestones.every((item) => item.done === true)) {
+    return { phase: 8, source: "confirmed-complete", label: "Afronden" };
+  }
+  return { phase: null, source: "unknown", label: "Procesfase nog niet bevestigd" };
+}
+
 window.Agora = window.Agora || {};
 Object.assign(window.Agora, {
   CHALLENGE_PHASES,
@@ -91,6 +117,7 @@ Object.assign(window.Agora, {
   progressFromMilestones,
   getFeedbackRoundCount,
   normalizeFeedbackRounds,
+  reliableChallengePhase,
 });
 
 })(window.Agora = window.Agora || {});

@@ -17,3 +17,16 @@ test("falls back to a named learner profile for unknown demo selections", () => 
   assert.equal(findDemoProfile("jan-jansen").role, "coach");
   assert.equal(findDemoProfile("berend-botje").role, "admin");
 });
+
+test("provides the requested learner year for each student profile", () => {
+  assert.deepEqual(
+    demoProfiles.filter((profile) => profile.role === "student").map((profile) => [profile.name, profile.grade]),
+    [
+      ["Dana de Vries", 1],
+      ["Joost Bakker", 2],
+      ["Chelsey Jansen", 3],
+      ["Dilaylah Smit", 4],
+      ["Destiny Visser", 5],
+    ],
+  );
+});

@@ -4239,6 +4239,115 @@ html[data-theme="dark"] .main-area.background-all-pages .page-heading {
 .challenge-hero-action .primary-button { grid-column: 1 / -1; width: 100%; min-height: 48px; margin-top: 4px; font-size: 0.9375rem; }
 .challenge-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .challenge-detail-card { min-width: 0; padding: clamp(18px, 2vw, 24px); }
+.challenge-route-card {
+  margin-bottom: 14px;
+  overflow: hidden;
+  border: 1px solid #dbe5d4;
+  border-radius: 16px;
+  background: #fffefa;
+}
+.challenge-route-card summary {
+  min-height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  color: #405743;
+  font-weight: 800;
+  cursor: pointer;
+  list-style: none;
+}
+.challenge-route-card summary::-webkit-details-marker { display: none; }
+.challenge-route-card summary > span:first-child { display: grid; gap: 2px; }
+.challenge-route-card summary small { color: #758174; font-size: 0.8125rem; font-weight: 600; }
+.challenge-route-card[open] summary > span:last-child { transform: rotate(180deg); }
+.challenge-route-content { padding: 0 16px 16px; }
+.challenge-route-fallback { margin: 0 0 10px; padding: 10px 12px; border-radius: 9px; background: #edf3e7; color: #4f624f; font-size: 0.875rem; }
+.challenge-route-map {
+  position: relative;
+  width: 100%;
+  max-height: 440px;
+  aspect-ratio: var(--challenge-route-ratio, 16 / 9);
+  overflow: hidden;
+  border-radius: 12px;
+  background: #dfe7d7;
+}
+.challenge-route-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.challenge-route-neutral {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  background: #edf3e7;
+  color: #587255;
+}
+.challenge-route-neutral span { font-size: clamp(2rem, 5vw, 4rem); }
+.challenge-route-neutral p { margin: 4px 0 0; font-weight: 800; }
+.challenge-route-stops,
+.challenge-route-avatar { position: absolute; inset: 0; pointer-events: none; }
+.challenge-route-stop {
+  position: absolute;
+  left: var(--route-x);
+  top: var(--route-y);
+  width: 36px;
+  height: 36px;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #31583b;
+  color: #fff;
+  box-shadow: 0 3px 12px #17291f66;
+  font-size: 0.875rem;
+  font-weight: 800;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.challenge-route-stop.is-current { background: #fff8dc; color: #31583b; border-color: #31583b; box-shadow: 0 0 0 3px #fff, 0 3px 12px #17291f66; }
+.challenge-route-stop.is-viewing { outline: 3px solid #d4a64e; outline-offset: 2px; }
+.challenge-route-avatar {
+  left: var(--route-x);
+  top: var(--route-y);
+  right: auto;
+  bottom: auto;
+  width: 42px;
+  height: 42px;
+  transform: translate(-50%, calc(-50% - 28px));
+  display: grid;
+  place-items: center;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #f7eed2;
+  box-shadow: 0 4px 12px #17291f66;
+  font-size: 1.25rem;
+  transition: left .35s ease, top .35s ease;
+}
+.challenge-route-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #edf3e7;
+}
+.challenge-route-info > div:first-child { display: grid; gap: 3px; }
+.challenge-route-info span { color: #758174; font-size: 0.8125rem; }
+.challenge-route-info strong { color: #405743; }
+.challenge-route-info p { margin: 2px 0 0; color: #657166; }
+.challenge-route-meta { display: grid; gap: 3px; text-align: right; }
 .challenge-steps-card { grid-row: span 2; }
 .challenge-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .challenge-card-heading .eyebrow { margin: 0 0 4px; }
@@ -4322,12 +4431,28 @@ html[data-theme="dark"] .challenge-members-status,
 html[data-theme="dark"] .challenge-members-list li { color: #e5ede1; }
 html[data-theme="dark"] .challenge-student-options button { border-color: #9db19a; background: #304337; color: #f1f7ed; }
 html[data-theme="dark"] .challenge-wizard :focus-visible { outline-color: #c4e6a9; }
+html[data-theme="dark"] .challenge-route-card { border-color: #405447; background: #222b24; }
+html[data-theme="dark"] .challenge-route-card summary,
+html[data-theme="dark"] .challenge-route-info strong { color: #e5ede1; }
+html[data-theme="dark"] .challenge-route-card summary small,
+html[data-theme="dark"] .challenge-route-info span,
+html[data-theme="dark"] .challenge-route-info p { color: #bcc8b8; }
+html[data-theme="dark"] .challenge-route-fallback,
+html[data-theme="dark"] .challenge-route-info { background: #304337; color: #e5ede1; }
+html[data-theme="dark"] .challenge-route-neutral { background: linear-gradient(145deg, #304337, #26382d); color: #d8e5d2; }
+
+@media (prefers-reduced-motion: reduce) {
+  .challenge-route-avatar { transition: none; }
+}
 
 @media (max-width: 900px) {
   .challenge-hero { grid-template-columns: 1fr; }
   .challenge-hero-action { grid-template-columns: 82px minmax(0, 1fr); }
   .challenge-detail-grid { grid-template-columns: 1fr; }
   .challenge-steps-card { grid-row: auto; }
+  .challenge-route-map { max-height: 320px; }
+  .challenge-route-stop { width: 32px; height: 32px; }
+  .challenge-route-avatar { width: 38px; height: 38px; }
 }
 @media (max-width: 560px) {
   .challenge-hero { padding: 18px; }

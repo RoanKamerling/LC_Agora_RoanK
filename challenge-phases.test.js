@@ -9,6 +9,7 @@ const {
   migrateChallengePhaseData,
   progressFromMilestones,
   getFeedbackRoundCount,
+  reliableChallengePhase,
 } = Agora;
 
 test("defines exactly eight stable challenge phases", () => {
@@ -48,4 +49,21 @@ test("does not infer a phase from coach feedback text", () => {
     coachFeedback: [{ text: "Bekijk je aanpak nog eens." }],
   });
   assert.equal(challenge.phase, 4);
+});
+
+test("returns a safe route phase only from explicit or confirmed data", () => {
+  assert.deepEqual(reliableChallengePhase({ status: "In uitvoering", progress: 50 }), {
+    phase: null,
+    source: "unknown",
+    label: "Procesfase nog niet bevestigd",
+  });
+  assert.equal(reliableChallengePhase({ phase: 6, feedbackRounds: [{ status: "held" }] }).phase, 6);
+  assert.equal(reliableChallengePhase({
+    status: "Afgerond",
+    milestones: [{ title: "A", done: true }, { title: "B", done: true }],
+  }).phase, 8);
+  assert.equal(reliableChallengePhase({
+    status: "Afgerond",
+    milestones: [{ title: "A", done: false }],
+  }).phase, null);
 });

@@ -30,6 +30,9 @@ const {
   normalizeFocusTarget,
   portfolioWorlds,
   derivePortfolio,
+  CHALLENGE_PHASES,
+  reliableChallengePhase,
+  resolveChallengeRouteLandscape,
 } = window.Agora;
 
 let powerPagesAccess = {
@@ -69,6 +72,7 @@ if (powerPagesAccess.mode === "demo" && localStorage.getItem("agora-demo-profile
     firstName: selectedProfile.firstName,
     lastName: selectedProfile.lastName,
     salutation: selectedProfile.salutation,
+    grade: selectedProfile.grade,
   };
 }
 const app = document.querySelector("#app");
@@ -1179,6 +1183,89 @@ function challengeDetailPageLegacy(id) {
   </div><aside class="detail-aside"><section class="panel detail-panel"><h2>In het kort</h2><span class="detail-label">Voortgang</span><div class="progress-wrap" style="margin:8px 0 18px"><span class="progress-track" style="flex:1"><span class="progress-fill" data-progress-fill style="width:${Number(challenge.progress) || 0}%"></span></span><span class="progress-number" data-progress-number>${Number(challenge.progress) || 0}%</span></div>${challengeComplete ? `<button class="secondary-button" type="button" data-action="reopen-challenge" data-id="${escapeHtml(challenge.id)}">Markeer als in uitvoering</button>` : `<button class="primary-button" type="button" data-action="complete-challenge" data-id="${escapeHtml(challenge.id)}" ${challenge.progress < 100 || !preparationComplete ? "disabled title=\"Vul de voorbereiding in en vink alle stappen af\"" : ""}>Markeer als afgerond</button>`}<span class="detail-label" style="display:block;margin-top:18px">Privé / openbaar</span><p>Je kunt een afgeronde challenge delen met anderen. Je persoonlijke reflecties blijven privé.</p><button class="secondary-button" type="button" data-action="share-challenge">Inspireer anderen!</button></section></aside></div>`;
 }
 
+function challengeRouteWorldKeys(challenge) {
+  const worlds = Array.isArray(challenge?.selectedWorlds) ? challenge.selectedWorlds : [];
+  const normalized = worlds.join(" ").toLocaleLowerCase("nl-NL");
+  const keys = [];
+  if (/artistiek/.test(normalized)) keys.push("artistiek");
+  if (/wetenschappelijk/.test(normalized)) keys.push("wetenschappelijk");
+  return keys;
+}
+
+function challengeRouteStyle(challenge) {
+  const values = [challenge?.leerjaar, challenge?.schoolYear, challenge?.grade, powerPagesAccess.grade]
+    .filter((value) => typeof value === "string" || typeof value === "number")
+    .map((value) => String(value).trim());
+  for (const value of values) {
+    const match = value.match(/(?:^|\bleerjaar\s*)([1-6])(?:\b|[-])/i);
+    if (!match) continue;
+    const year = Number(match[1]);
+    if (year >= 1 && year <= 2) return "young";
+    if (year >= 3 && year <= 6) return "older";
+  }
+  return null;
+}
+
+function challengeRouteMarkup(challenge) {
+  const phaseInfo = reliableChallengePhase(challenge);
+  const actualPhase = phaseInfo.phase;
+  const phase = CHALLENGE_PHASES.find((item) => item.id === (actualPhase || 1)) || CHALLENGE_PHASES[0];
+  const style = challengeRouteStyle(challenge);
+  const worlds = challengeRouteWorldKeys(challenge);
+  let design = null;
+  let fallbackMessage = "";
+  if (!style) {
+    fallbackMessage = "Leerjaar nog niet bekend: de route gebruikt een neutrale, niet-wereldgebonden aanduiding.";
+  } else if (worlds.length === 0) {
+    fallbackMessage = "Agora-wereld nog niet gekozen: er wordt geen bestaande wereld als vaste keuze voorgedragen.";
+  } else {
+    try {
+      design = resolveChallengeRouteLandscape(style, worlds);
+      if (!design.available) fallbackMessage = "Deze wereldcombinatie heeft nog geen Neutrale routeafbeelding.";
+    } catch (error) {
+      fallbackMessage = "De routeafbeelding kan niet veilig worden geladen.";
+    }
+  }
+
+  const stops = design?.path?.stops || CHALLENGE_PHASES.map((item, index) => [
+    [10, 82], [20, 74], [30, 66], [40, 58], [50, 50], [60, 42], [70, 34], [80, 26],
+  ][index]);
+  const currentStop = actualPhase ? stops[actualPhase - 1] : stops[0];
+  const ratio = design?.canvas ? `${design.canvas.width} / ${design.canvas.height}` : "16 / 9";
+  const image = design?.base?.src
+    ? `<img class="challenge-route-image" src="${escapeHtml(design.base.src)}" alt="${escapeHtml(design.base.alt)}">`
+    : `<div class="challenge-route-neutral" role="img" aria-label="Neutrale ontdekkingsroute zonder beeldvermelding van een wereld"><span aria-hidden="true">🌿</span><p>Neutrale route</p></div>`;
+  const routeButtons = CHALLENGE_PHASES.map((item, index) => `
+    <button class="challenge-route-stop${actualPhase === item.id ? " is-current" : ""}" type="button"
+      data-challenge-route-phase="${item.id}"
+      style="--route-x:${stops[index][0]}%;--route-y:${stops[index][1]}%"
+      aria-label="Bekijk fase ${item.id}: ${escapeHtml(item.name)}"
+      aria-pressed="${actualPhase === item.id ? "true" : "false"}">
+      ${item.id}
+    </button>
+  `).join("");
+  const milestoneCount = Array.isArray(challenge.milestones)
+    ? `${challenge.milestones.filter((item) => item.done).length}/${challenge.milestones.length}`
+    : "0/0";
+  const feedbackCount = Array.isArray(challenge.feedbackRounds) ? challenge.feedbackRounds.length : 0;
+
+  return `<details class="challenge-route-card" open>
+    <summary><span><strong>Mijn ontdekkingsroute</strong><small>${escapeHtml(phaseInfo.label)}</small></span><span aria-hidden="true">↓</span></summary>
+    <div class="challenge-route-content">
+      ${fallbackMessage ? `<p class="challenge-route-fallback" role="note">${escapeHtml(fallbackMessage)}</p>` : ""}
+      <div class="challenge-route-map" style="--challenge-route-ratio:${ratio}">
+        ${image}
+        <div class="challenge-route-avatar" style="--route-x:${currentStop[0]}%;--route-y:${currentStop[1]}%" role="img" aria-label="${actualPhase ? `Avatar bij de actuele fase ${phase.name}` : "Avatar bij de neutrale start van de route"}">👤</div>
+        <div class="challenge-route-stops" aria-label="Fases van de ontdekkingsroute">${routeButtons}</div>
+      </div>
+      <div class="challenge-route-info" aria-live="polite" aria-atomic="true">
+        <div><span>Je bekijkt</span><strong data-challenge-route-view-title>${actualPhase ? `${actualPhase}. ${escapeHtml(phase.name)}` : "Procesfase nog niet bevestigd"}</strong><p data-challenge-route-view-action>${actualPhase ? escapeHtml(phase.action) : "Er is nog geen betrouwbare procesfase opgeslagen."}</p></div>
+        <div class="challenge-route-meta"><span>${milestoneCount} stappen afgevinkt</span><span>${feedbackCount} feedbackronde${feedbackCount === 1 ? "" : "s"}</span></div>
+      </div>
+    </div>
+  </details>`;
+}
+
 function challengeDetailPage(id) {
   const challenge = challenges.find((item) => item.id === id);
   if (!challenge) return `<div class="page-heading"><div><p class="eyebrow">Challenge</p><h1>Challenge niet gevonden</h1><p>Deze challenge bestaat niet meer.</p></div><button class="secondary-button" data-route="challenges">← Terug naar challenges</button></div>`;
@@ -1198,6 +1285,7 @@ function challengeDetailPage(id) {
       <div class="challenge-hero-main">${challengeImage(challenge, "challenge-detail-hero-image")}<div><p class="eyebrow" data-challenge-progress data-address-preserve>${escapeHtml(challenge.status || "Idee")} · ${progress}%</p><h1 data-address-preserve>${escapeHtml(challenge.title)}</h1><p data-address-preserve>${escapeHtml(challenge.description || challenge.why || "Wat wil je vandaag ontdekken?")}</p></div></div>
       <div class="challenge-hero-action"><div class="challenge-progress-ring" data-progress-ring role="img" aria-label="${progress}% voltooid" style="--challenge-progress:${progress * 3.6}deg"><span data-progress-number>${progress}%</span></div><div><span>Volgende stap</span><strong data-challenge-next data-address-preserve>${escapeHtml(nextAction)}</strong></div><button class="primary-button" type="button" data-action="edit-challenge" data-id="${escapeHtml(challenge.id)}">Ga verder met mijn challenge <span aria-hidden="true">→</span></button></div>
     </header>
+    ${challengeRouteMarkup(challenge)}
     <div class="challenge-detail-grid">
       <section class="panel challenge-detail-card challenge-steps-card" aria-labelledby="challengeStepsTitle"><div class="challenge-card-heading"><div><p class="eyebrow">Mijn vooruitgang</p><h2 id="challengeStepsTitle">Mijn stappen</h2></div><span class="challenge-step-count">${completedSteps}/${milestones.length}</span></div>${milestones.map((item, index) => `<label class="milestone-item ${item.done ? "done" : ""}"><input type="checkbox" data-milestone="${index}" data-id="${escapeHtml(challenge.id)}" ${item.done ? "checked" : ""}><span data-address-preserve>${escapeHtml(item.title)}</span></label>`).join("") || `<p class="empty-note">Voeg je eerste kleine stap toe.</p>`}<button class="secondary-button" type="button" data-action="edit-challenge" data-id="${escapeHtml(challenge.id)}">Stappen aanpassen</button></section>
       <section class="panel challenge-detail-card challenge-discovery-card" aria-labelledby="challengeDiscoveryTitle"><div class="challenge-card-heading"><div><p class="eyebrow">Mijn ontdekking</p><h2 id="challengeDiscoveryTitle">Wat beweegt mij?</h2></div></div><dl class="challenge-discovery-list"><div><dt>Motivatie</dt><dd data-address-preserve>${escapeHtml(challenge.why || "Nog niet ingevuld")}</dd></div><div><dt>Wat ik wil leren</dt><dd data-address-preserve>${escapeHtml(challenge.learning || "Nog niet ingevuld")}</dd></div><div><dt>Agora-werelden</dt><dd>${worlds || "Nog niet gekozen"}</dd></div><div><dt>Eindproduct</dt><dd data-address-preserve>${escapeHtml(challenge.how || "Nog niet ingevuld")}</dd></div></dl><details><summary>Meer details</summary><p data-address-preserve>${escapeHtml(challenge.importance || "De waaromvraag is nog niet ingevuld.")}</p>${challenge.worldWhy ? `<p data-address-preserve>${escapeHtml(challenge.worldWhy)}</p>` : ""}</details></section>
@@ -2488,6 +2576,22 @@ document.addEventListener("keydown", (event) => {
 });
 
 document.addEventListener("click", (event) => {
+  const routePhaseButton = event.target.closest("[data-challenge-route-phase]");
+  if (routePhaseButton) {
+    const phaseId = Number(routePhaseButton.dataset.challengeRoutePhase);
+    const phase = CHALLENGE_PHASES.find((item) => item.id === phaseId);
+    if (!phase) return;
+    const card = routePhaseButton.closest(".challenge-route-card");
+    card?.querySelectorAll("[data-challenge-route-phase]").forEach((button) => {
+      button.classList.toggle("is-viewing", button === routePhaseButton);
+      button.setAttribute("aria-pressed", String(button === routePhaseButton));
+    });
+    const title = card?.querySelector("[data-challenge-route-view-title]");
+    const action = card?.querySelector("[data-challenge-route-view-action]");
+    if (title) title.textContent = `${phase.id}. ${phase.name}`;
+    if (action) action.textContent = phase.action;
+    return;
+  }
   const agendaPrivacyToggle = event.target.closest("[data-agenda-task-privacy]");
   if (agendaPrivacyToggle) {
     const slot = agendaSlots.find((item) => item.date === agendaPrivacyToggle.dataset.date && item.time === agendaPrivacyToggle.dataset.time);
@@ -3843,6 +3947,7 @@ demoProfileSelect.addEventListener("change", () => {
     firstName: selectedProfile.firstName,
     lastName: selectedProfile.lastName,
     salutation: selectedProfile.salutation,
+    grade: selectedProfile.grade,
   };
   window.location.reload();
 });
@@ -3913,6 +4018,7 @@ async function initializeApp() {
           firstName: selectedProfile.firstName,
           lastName: selectedProfile.lastName,
           salutation: selectedProfile.salutation,
+          grade: selectedProfile.grade,
         };
       } else {
         powerPagesAccess = {
