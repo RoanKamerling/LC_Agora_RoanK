@@ -1,0 +1,125 @@
+/* Bewegende junglescène (js/jungle-scene.js). */
+.jungle { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.jungle[hidden] { display: none; }
+.jungle-scene { z-index: 0; container-type: size; background: #0c1b15; }
+.jungle-insects { z-index: 0; container-type: size; }
+.jungle-fireflies { z-index: 1; width: 100%; height: 100%; }
+
+/* Het podium dekt altijd het hele vlak in de verhouding van de afbeelding. */
+.jungle .stage {
+  --stage-width: max(100cqw, 100cqh * 1749 / 980);
+  position: absolute;
+  width: var(--stage-width);
+  height: calc(var(--stage-width) * 980 / 1749);
+  left: calc((100cqw - var(--stage-width)) * var(--jungle-focus, 0.5));
+  top: calc((100cqh - var(--stage-width) * 980 / 1749) * 0.5);
+}
+.jungle .plane, .jungle .layer { position: absolute; inset: 0; width: 100%; height: 100%; }
+.jungle .plane { transform: scale(1.02); will-change: transform; }
+
+.jungle .sway { position: absolute; }
+.jungle .sway > img { display: block; width: 100%; height: 100%; }
+.jungle.moving .sway { animation: jungle-breeze ease-in-out infinite; }
+@keyframes jungle-breeze {
+  0%, 100% { transform: rotate(0); }
+  22% { transform: rotate(var(--angle)); }
+  45% { transform: rotate(calc(var(--angle) * -0.3)); }
+  62% { transform: rotate(calc(var(--angle) * 0.55)); }
+  82% { transform: rotate(calc(var(--angle) * -0.7)); }
+}
+
+.jungle .mist {
+  position: absolute;
+  inset: 30% -10% 0;
+  background:
+    radial-gradient(ellipse 30% 18% at 38% 68%, rgba(215, 240, 170, 0.22), transparent 70%),
+    radial-gradient(ellipse 36% 14% at 64% 82%, rgba(170, 215, 190, 0.18), transparent 70%);
+}
+.jungle.moving .mist { animation: jungle-drift 30s ease-in-out infinite alternate; }
+@keyframes jungle-drift { from { transform: translateX(-2%); } to { transform: translateX(2%); } }
+
+.jungle .scene-veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgba(6, 16, 12, 0.08), rgba(6, 16, 12, 0.32));
+}
+
+.jungle .anchor { position: absolute; width: 0; height: 0; }
+
+.jungle .insect {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(max(100cqw, 100cqh * 1749 / 980) / 1749 * var(--size));
+  aspect-ratio: 10 / 7;
+  transform-origin: 0 0;
+}
+.jungle .insect svg { display: block; width: 100%; height: 100%; overflow: visible; filter: saturate(0.85) brightness(0.95); }
+.jungle .insect .body { fill: color-mix(in srgb, var(--color) 40%, #101a14); stroke: rgba(205, 220, 180, 0.25); stroke-width: 0.6; }
+.jungle .insect .leg, .jungle .insect .feelers, .jungle .insect .segments { fill: none; stroke: #121c15; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.jungle .insect .leg.far { opacity: 0.55; }
+.jungle .insect .feelers { stroke-width: 0.9; }
+.jungle .insect .segments { stroke-width: 1; opacity: 0.6; }
+.jungle .insect .vein { fill: none; stroke: rgba(20, 30, 22, 0.45); stroke-width: 0.7; }
+.jungle .insect .shadow { fill: rgba(5, 12, 8, 0.4); }
+.jungle .insect.flying .shadow { opacity: 0; }
+
+.jungle .butterfly .wing { transform-origin: 59px 54px; }
+.jungle .butterfly .fore { fill: var(--color); stroke: #2b241a; stroke-width: 1.4; }
+.jungle .butterfly .hind { fill: color-mix(in srgb, var(--color) 75%, #1d1a12); stroke: #2b241a; stroke-width: 1.4; }
+.jungle .butterfly .spot { fill: #c2b48c; opacity: 0.6; }
+
+.jungle .dragonfly .wing { transform-origin: 58px 50px; fill: rgba(196, 216, 205, 0.24); stroke: rgba(214, 230, 218, 0.55); stroke-width: 0.7; }
+.jungle .dragonfly .wing .vein { stroke: rgba(214, 230, 218, 0.4); }
+.jungle .dragonfly .wing.far { opacity: 0.65; }
+.jungle .dragonfly .eye { fill: #6d6a3c; }
+
+.jungle .beetle .shell { fill: var(--color); stroke: #17201a; stroke-width: 1.2; }
+.jungle .beetle .elytra { transform-origin: 66px 50px; }
+.jungle .beetle .buzz { opacity: 0; transform-origin: 62px 47px; fill: rgba(190, 180, 150, 0.35); }
+.jungle .beetle.flying .elytra { transform: rotate(38deg); }
+.jungle .beetle.flying .buzz { opacity: 1; }
+
+/* In rust bewegen de insecten maar af en toe. */
+.jungle.moving .butterfly .wing { animation: jungle-rest-open 13s ease-in-out var(--delay) infinite; }
+.jungle.moving .dragonfly .wing { animation: jungle-quiver 15s linear var(--delay) infinite; }
+.jungle.moving .insect .feelers { transform-box: fill-box; transform-origin: 0 100%; animation: jungle-feel 11s ease-in-out var(--delay) infinite; }
+.jungle.moving .butterfly.flying .wing { animation: jungle-butterfly-beat 0.36s ease-in-out infinite; }
+.jungle.moving .dragonfly.flying .wing { animation: jungle-fast-beat 0.09s linear infinite; }
+.jungle.moving .beetle.flying .buzz { animation: jungle-fast-beat 0.07s linear infinite; }
+@keyframes jungle-rest-open { 0%, 80%, 100% { transform: scale(1); } 87% { transform: scale(1.06, 0.72); } 93% { transform: scale(1); } }
+@keyframes jungle-quiver { 0%, 90%, 94%, 100% { transform: rotate(0); } 91%, 93% { transform: rotate(-2deg); } 92% { transform: rotate(1deg); } }
+@keyframes jungle-feel { 0%, 76%, 100% { transform: rotate(0); } 82% { transform: rotate(-7deg); } 90% { transform: rotate(4deg); } }
+@keyframes jungle-butterfly-beat { 50% { transform: scale(1.1, -0.35); } }
+@keyframes jungle-fast-beat { 50% { transform: scaleY(-0.55); } }
+
+/* Kaarten op Overzicht schuiven rustig naar binnen tijdens het scrollen. */
+.main-area.overview-active { overflow-x: clip; }
+.jungle-reveal { transition: opacity 1.4s ease, transform 1.4s ease; }
+.jungle-waiting:not(:focus-within) { opacity: 0; transform: translateY(2rem); }
+@media (min-width: 761px) {
+  .jungle-waiting.from-left:not(:focus-within) { transform: translateX(-3rem); }
+  .jungle-waiting.from-right:not(:focus-within) { transform: translateX(3rem); }
+}
+
+/* Op de website ligt de scène naast het menu en onder de bovenbalk. */
+.main-area > .jungle { top: 74px; left: 252px; }
+.main-area > .jungle-scene .scene-veil { display: none; }
+.main-area > .jungle-insects { filter: brightness(calc(1 - var(--overview-overlay-opacity) * 0.4)); z-index: 2; }
+.main-area > .jungle-fireflies { width: calc(100% - 252px); height: calc(100% - 74px); z-index: 2; }
+.app-shell.sidebar-collapsed .main-area > .jungle { left: 76px; }
+.app-shell.sidebar-collapsed .main-area > .jungle-fireflies { width: calc(100% - 76px); }
+@media (max-width: 1000px) {
+  .main-area > .jungle { left: 220px; }
+  .main-area > .jungle-fireflies { width: calc(100% - 220px); }
+}
+@media (max-width: 760px) {
+  .main-area > .jungle, .app-shell.sidebar-collapsed .main-area > .jungle { top: 62px; left: 0; }
+  .main-area > .jungle-fireflies, .app-shell.sidebar-collapsed .main-area > .jungle-fireflies { width: 100%; height: calc(100% - 62px); }
+}
+
+/* Tot helemaal bovenaan, achter de bovenbalk langs. */
+.main-area.overview-active.jungle-active::before,
+.main-area.overview-active.jungle-active::after,
+.app-shell .main-area.jungle-active > .jungle { top: 0; }
+.app-shell .main-area.jungle-active > .jungle-fireflies { height: 100%; }

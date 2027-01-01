@@ -985,8 +985,6 @@ h1 { margin-bottom: 8px; font-size: clamp(1.625rem, 3vw, 2.125rem); line-height:
   .dashboard-grid, .agenda-layout, .detail-layout { grid-template-columns: minmax(0, 1fr) minmax(230px, .8fr); }
   .module-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .calendar-toolbar { align-items: flex-start; flex-direction: column; }
-  .main-area.overview-active::before,
-  .main-area.overview-active::after { left: 220px; }
 }
 @media (max-width: 760px) {
   .profile-login { padding: 12px; }
@@ -994,11 +992,6 @@ h1 { margin-bottom: 8px; font-size: clamp(1.625rem, 3vw, 2.125rem); line-height:
   .profile-login-options { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .profile-login-option { min-height: 82px; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; padding: 9px; }
   .profile-login-avatar { width: 52px; height: 52px; flex-basis: 52px; font-size: 2rem; }
-  .main-area.overview-active::before,
-  .main-area.overview-active::after {
-    top: 62px;
-    left: 0;
-  }
   .sidebar { position: fixed; z-index: 12; top: 0; bottom: 0; left: 0; width: 252px; transform: translateX(-102%); transition: transform .2s ease; box-shadow: 14px 0 30px #263b3215; }
   .sidebar.open { transform: translateX(0); }
   .mobile-menu { display: inline-grid; width: 40px; height: 40px; flex: 0 0 40px; place-items: center; margin-right: 11px; border-radius: 50%; font-size: 1.25rem; }
@@ -1033,8 +1026,7 @@ h1 { margin-bottom: 8px; font-size: clamp(1.625rem, 3vw, 2.125rem); line-height:
   .topbar-actions { gap: 4px; }
   @media (max-width: 360px) {
     .profile-login-options { grid-template-columns: 1fr; }
-    .notification-button,
-    .profile-icon-button { display: none; }
+    .notification-button { display: none; }
     .demo-profile-picker select { max-width: 105px; }
   }
   .help-button { display: none; }
@@ -1078,7 +1070,8 @@ h1 { margin-bottom: 8px; font-size: clamp(1.625rem, 3vw, 2.125rem); line-height:
   .module-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  /* De jungle is uitgezonderd: die beweegt alleen als je hem zelf start. */
+  *:not(.jungle, .jungle *, .jungle-reveal), *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 
 html[data-theme="dark"] {
@@ -1639,7 +1632,6 @@ html[data-theme="dark"] .form-error { color: #ffaaa3; }
   .agenda-details-modal .modal-actions { display: grid; grid-template-columns: 1fr; }
   .agenda-details-modal .modal-actions button { width: 100%; }
   .demo-badge { display: none; }
-  .account-name { display: none; }
   .auth-action { min-height: 32px; padding: 0 7px; font-size: 0.625rem; }
   .topbar-actions { gap: 5px; }
   .breadcrumb > span,
@@ -2148,13 +2140,228 @@ html[data-theme="dark"] .welcome-inspiration-card.workshop .welcome-inspiration-
 }
 @media (max-width: 360px) {
   .topbar-actions { gap: 2px; }
-  .topbar-actions > .notification-button,
-  .topbar-actions > .profile-icon-button { display: none; }
+  .topbar-actions > .notification-button { display: none; }
   .demo-profile-picker select { max-width: 90px; }
 }
 
-.page-content:has(.welcome-journey) { max-width: 1120px; padding-top: 26px; padding-bottom: 56px; }
+.page-content:has(.welcome-journey) { width: 100%; max-width: 1120px; padding-top: 26px; padding-bottom: 56px; }
 .welcome-journey { display: grid; gap: clamp(34px, 4vh, 38px); }
+/* Het Overzicht begint bewust alleen met stap 1. */
+.checkin-first-sequence .journey-intro { display: none; }
+.checkin-first-sequence { min-height: calc(100vh - 74px); align-content: start; }
+.checkin-first-sequence.checkin-sequence-ready .journey-checkin {
+  width: min(760px, 100%);
+  margin: clamp(32px, 9vh, 96px) auto 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: clamp(20px, 4vw, 34px);
+  text-align: left;
+}
+.checkin-first-sequence .journey-checkin .journey-chapter-heading {
+  width: 100%;
+  min-height: 92px;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 14px 18px;
+  text-align: center;
+}
+.checkin-first-sequence .journey-checkin .journey-chapter-heading h2 {
+  font-size: clamp(1.6rem, 4vw, 2.25rem);
+}
+.checkin-first-sequence .journey-checkin .journey-chapter-body {
+  width: 100%;
+  padding: 0 18px 10px;
+}
+.checkin-first-sequence .journey-checkin .journey-checkin-content {
+  display: grid;
+  justify-items: stretch;
+  gap: 14px;
+  max-width: none;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+}
+.checkin-first-sequence .journey-checkin .journey-privacy-note {
+  margin: 0 0 2px;
+  text-align: center;
+}
+.checkin-first-sequence .journey-checkin .wellbeing-form {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+}
+.checkin-first-sequence .journey-checkin .wellbeing-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  flex: none;
+  gap: 12px;
+}
+.checkin-first-sequence .journey-checkin .wellbeing-options label {
+  min-width: 0;
+}
+.checkin-first-sequence .journey-checkin .wellbeing-options label span {
+  display: grid;
+  min-width: 0;
+  min-height: 170px;
+  place-items: center;
+  align-content: center;
+  gap: 10px;
+  border: 1px solid #c9dbc2;
+  border-radius: 18px;
+  background: rgba(255, 254, 250, .82);
+  color: #20392e;
+  font-size: 1rem;
+  text-align: center;
+  transition: transform .18s ease, border-color .18s ease, background-color .18s ease;
+}
+.checkin-first-sequence .journey-checkin .wellbeing-options label > span {
+  width: 100%;
+  min-height: 170px;
+  padding: 18px 10px;
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+}
+.checkin-first-sequence .journey-checkin .wellbeing-options label > span > span:not(.checkin-emoji) {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1rem;
+  font-weight: 750;
+  text-align: center;
+}
+.checkin-first-sequence .checkin-emoji {
+  display: block;
+  font-size: clamp(3.7rem, 8vw, 5.2rem);
+  line-height: 1;
+  filter: drop-shadow(0 5px 8px rgba(27, 49, 37, .14));
+}
+.checkin-first-sequence .journey-checkin .wellbeing-options label:has(input:checked) span {
+  transform: translateY(-3px);
+  border-width: 2px;
+}
+.checkin-first-sequence .journey-checkin .small-button {
+  min-width: 180px;
+  min-height: 48px;
+}
+.checkin-scroll-hint {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin: 8px 0 0;
+  color: #52695e;
+  font-size: .72rem;
+  text-align: center;
+}
+.checkin-scroll-hint > span:first-child {
+  color: #28774e;
+  font-weight: 750;
+}
+.checkin-first-sequence .journey-checkin .journey-checkin-content,
+.checkin-first-sequence .journey-checkin .wellbeing-saved,
+.checkin-first-sequence .journey-checkin .checkin-scroll-hint {
+  justify-items: center;
+  text-align: center;
+}
+.checkin-first-sequence .journey-checkin .wellbeing-options label > span,
+.welcome-journey .journey-checkin .wellbeing-options label > span {
+  width: 100%;
+  min-height: 170px;
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+}
+.checkin-first-sequence .journey-checkin .wellbeing-options label > span > span:not(.checkin-emoji),
+.welcome-journey .journey-checkin .wellbeing-options label > span > span:not(.checkin-emoji) {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1rem;
+  font-weight: 750;
+  line-height: 1.25;
+  text-align: center;
+}
+.checkin-first-sequence .journey-checkin .wellbeing-options label .checkin-emoji {
+  width: auto !important;
+  height: auto !important;
+  display: block !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  font-size: 3.75rem !important;
+  line-height: 1 !important;
+  text-align: center !important;
+  filter: saturate(.48) brightness(.82);
+}
+@media (max-width: 760px) {
+  .checkin-first-sequence .journey-checkin .wellbeing-options label .checkin-emoji {
+    font-size: 2.35rem !important;
+  }
+}
+.checkin-first-sequence.checkin-sequence-ready [data-overview-step]:not([data-overview-step="1"]).jungle-waiting,
+.checkin-first-sequence.checkin-sequence-ready [data-overview-gate].jungle-waiting {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(2rem);
+}
+.checkin-first-sequence [data-overview-step].jungle-reveal,
+.checkin-first-sequence [data-overview-gate].jungle-reveal {
+  transition: opacity 1.4s ease, transform 1.4s ease;
+}
+html[data-theme="dark"] .checkin-first-sequence .journey-checkin .wellbeing-options label span {
+  border-color: #526b55;
+  background: #202d24;
+  color: #edf3e6;
+}
+@media (max-width: 760px) {
+  .checkin-first-sequence { min-height: calc(100vh - 62px); }
+  .checkin-first-sequence.checkin-sequence-ready .journey-checkin {
+    margin-top: 18px;
+  }
+  .checkin-first-sequence .journey-checkin .journey-chapter-heading {
+    min-height: 72px;
+  }
+  .checkin-first-sequence .journey-checkin .journey-chapter-heading h2 {
+    font-size: 1.45rem;
+  }
+  .checkin-first-sequence .journey-checkin .journey-chapter-body {
+    padding-inline: 0;
+  }
+  .checkin-first-sequence .journey-checkin .wellbeing-options {
+    gap: 7px;
+  }
+  .checkin-first-sequence .journey-checkin .wellbeing-options label span {
+    min-height: 125px;
+    border-radius: 14px;
+  }
+  .checkin-first-sequence .journey-checkin .wellbeing-options label > span {
+    min-height: 125px;
+  }
+  .checkin-first-sequence .checkin-emoji {
+    font-size: 3.25rem;
+  }
+}
+/* Flex en geen grid: in een gridcel kan het kopje niet blijven staan. */
+.journey-group { display: flex; min-width: 0; flex-direction: column; gap: clamp(34px, 4vh, 38px); }
+.journey-group-title { position: sticky; z-index: 3; top: 12px; align-self: flex-start; margin: 0 0 -16px; padding: 7px 18px; border: 1px solid #dfe7d9; border-radius: 999px; background: #fffefa; box-shadow: 0 6px 18px #1018122e; color: #20392e; font-size: .8rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+html[data-theme="dark"] .journey-group-title { border-color: #39443b; background: #1b231d; color: #e8eee6; }
+.welcome-journey :is(button, a, input, summary, [tabindex]) { scroll-margin-top: 64px; }
 .journey-intro { padding: 10px 0 0; }
 .journey-intro .eyebrow { margin-bottom: 10px; color: #647d60; }
 .journey-intro h1 { margin-bottom: 10px; font-size: clamp(1.9rem, 3.4vw, 2.75rem); letter-spacing: -1.6px; }
@@ -2389,6 +2596,18 @@ html[data-theme="dark"] .journey-help-list button > span:first-child { backgroun
   background: rgba(21, 31, 25, var(--overview-overlay-opacity));
   content: "";
   pointer-events: none;
+}
+/* Na de basisregels, anders worden deze schermaanpassingen overschreven. */
+@media (max-width: 1000px) {
+  .main-area.overview-active::before,
+  .main-area.overview-active::after { left: 220px; }
+}
+@media (max-width: 760px) {
+  .main-area.overview-active::before,
+  .main-area.overview-active::after {
+    top: 62px;
+    left: 0;
+  }
 }
 .main-area { position: relative; }
 .main-area.overview-active > .topbar,
@@ -2845,6 +3064,47 @@ body.focus-sunflower-visible .assistant-panel:not([hidden]) {
   color: #176447;
   font-size: .85rem;
 }
+.profile-settings-actions {
+  display: grid;
+  flex: 0 0 64px;
+  justify-items: end;
+  gap: 8px;
+  margin-left: auto;
+}
+.profile-settings-actions .close-button {
+  margin: 0;
+}
+.profile-logout-button {
+  min-width: 64px;
+  min-height: 64px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  padding: 7px 6px;
+  border: 1px solid #dde5d7;
+  border-radius: 10px;
+  background: #fffefa;
+  color: #405743;
+  cursor: pointer;
+  text-align: center;
+}
+.profile-logout-button svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.profile-logout-button span {
+  font-size: .72rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.profile-logout-button:hover { border-color: #91a78f; background: #f1f5ed; }
+.profile-logout-button:focus-visible { outline: 3px solid #285f3a; outline-offset: 3px; }
 html[data-theme="dark"] .focus-widget .focus-button.has-focus-countdown { background: #304333; color: #e5f4c8; }
 html[data-theme="dark"] .focus-widget .focus-button:hover,
 html[data-theme="dark"] .focus-control-button:hover { background: #304333; }
@@ -2868,6 +3128,8 @@ html[data-theme="dark"] .focus-points-summary { border-color: #39443b; }
 html[data-theme="dark"] .focus-points-summary strong { color: #d7f0a2; }
 html[data-theme="dark"] .profile-focus-points { color: #c1cbbd; }
 html[data-theme="dark"] .profile-focus-points strong { background: #304333; color: #d7f0a2; }
+html[data-theme="dark"] .profile-logout-button { border-color: #465447; background: #222b24; color: #e5ede1; }
+html[data-theme="dark"] .profile-logout-button:hover { border-color: #8db69a; background: #304333; }
 @media (max-width: 760px) {
   .focus-panel { right: calc(-1 * clamp(42px, 17vw, 76px)); }
 }
@@ -2905,12 +3167,10 @@ html[data-theme="dark"] .profile-focus-points strong { background: #304333; colo
 @media (max-width: 420px) {
   .topbar { padding-right: 8px; padding-left: 8px; }
   .mobile-menu { width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; }
-  .topbar-actions > .profile-icon-button { display: none; }
 }
 @media (min-width: 761px) and (max-width: 900px) {
   .topbar-actions > .help-button,
-  .topbar-actions > .notification-button,
-  .topbar-actions > .profile-icon-button { display: none; }
+  .topbar-actions > .notification-button { display: none; }
   .overview-overlay-control { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -3215,16 +3475,13 @@ html[data-theme="dark"] .welcome-journey .welcome-coach-quote {
   }
 }
 
-/* One surface per Overview chapter; the heading belongs to the content card below it. */
-.welcome-journey .journey-chapter {
-  padding: 18px;
-  border: 1px solid var(--overview-panel-border);
-  border-radius: 16px;
-  background: var(--overview-panel);
-  box-shadow: 0 8px 24px rgba(27, 49, 37, .08);
-}
+/* Each Overview chapter has two surfaces: its heading and its content. */
+.welcome-journey .journey-chapter,
 html:not([data-theme="dark"]) .welcome-journey .journey-chapter {
-  background: #edf4e7;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 html:not([data-theme="dark"]) .welcome-journey .journey-chapter-heading,
 html:not([data-theme="dark"]) .welcome-journey .journey-checkin-content,
@@ -3287,20 +3544,38 @@ html[data-theme="dark"] .welcome-journey .journey-afterword {
   background: transparent;
   box-shadow: none;
 }
-html[data-theme="dark"] .welcome-journey .journey-chapter {
+.welcome-journey { container-type: inline-size; }
+.welcome-journey .journey-chapter { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 12px; }
+html .welcome-journey .journey-chapter > .journey-chapter-heading,
+html .welcome-journey .journey-chapter > .journey-chapter-body {
+  min-width: 0;
+  margin: 0;
+  padding: 18px;
   border: 1px solid var(--overview-panel-border);
   border-radius: 16px;
   background: var(--overview-panel);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .16);
+  box-shadow: 0 8px 24px rgba(27, 49, 37, .08);
+}
+html:not([data-theme="dark"]) .welcome-journey .journey-chapter > .journey-chapter-heading,
+html:not([data-theme="dark"]) .welcome-journey .journey-chapter > .journey-chapter-body { background: #edf4e7; }
+
+/* Kopje links en inhoud rechts zodra daar genoeg breedte voor is. */
+@container (min-width: 640px) {
+  .welcome-journey .journey-chapter { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 28px; }
+  .welcome-journey .journey-chapter-heading { flex-wrap: wrap; }
+  .welcome-journey .journey-chapter-heading > div { min-width: 0; flex: 1; }
+  .welcome-journey .journey-chapter-heading > button { max-width: none; flex-basis: 100%; justify-content: flex-start; margin: 0; padding-left: 60px; text-align: left; }
+  /* Alleen vastzetten bij genoeg hoogte, zodat zoomen niets afsnijdt. */
+  @media (min-height: 500px) {
+    .welcome-journey .journey-chapter-heading { position: sticky; top: 64px; }
+  }
 }
 
 @media (max-width: 760px) {
-  .welcome-journey .journey-chapter {
+  html .welcome-journey .journey-chapter > .journey-chapter-heading,
+  html .welcome-journey .journey-chapter > .journey-chapter-body {
     padding: 14px;
     border-radius: 14px;
-  }
-  .welcome-journey .journey-chapter-heading {
-    margin-bottom: 10px;
   }
   .welcome-journey .journey-afterword {
     margin-top: 10px;

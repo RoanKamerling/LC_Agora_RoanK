@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Proefprototype overzicht — Agora</title>
+  <link rel="icon" href="favicon.ico">
+  <link rel="stylesheet" href="jungle-scene.css">
+  <link rel="stylesheet" href="overview-prototype.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Naar de inhoud</a>
+
+  <header class="topbar">
+    <a href="index.html" aria-label="Terug naar Agora">← Agora</a>
+    <span class="prototype-label">Proefprototype</span>
+    <button type="button" id="motionToggle" hidden>Pauzeer beweging</button>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <div class="hero" data-reveal="up">
+      <p class="eyebrow">Jouw overzicht</p>
+      <h1>Goedemorgen, Joost</h1>
+      <p>Elke kleine stap brengt je dichter bij iets groots.</p>
+      <p class="hero-hint"><span aria-hidden="true">↓</span> Scroll om verder te ontdekken</p>
+    </div>
+
+    <section class="chapter" aria-labelledby="checkinTitle">
+      <div class="chapter-heading" data-reveal="left">
+        <p class="eyebrow">Even inchecken</p>
+        <h2 id="checkinTitle">Hoe gaat het met je?</h2>
+      </div>
+      <div class="chapter-content">
+        <form class="card" id="checkinForm" data-reveal="right">
+          <fieldset>
+            <legend>Kies hoe het vandaag met je gaat</legend>
+            <label><input type="radio" name="mood" value="Goed" required> Goed</label>
+            <label><input type="radio" name="mood" value="Gaat wel"> Gaat wel</label>
+            <label><input type="radio" name="mood" value="Ik loop vast"> Ik loop vast</label>
+          </fieldset>
+          <button type="submit">Check-in proberen</button>
+          <p role="status" id="checkinStatus"></p>
+        </form>
+      </div>
+    </section>
+
+    <section class="chapter" aria-labelledby="stepTitle">
+      <div class="chapter-heading" data-reveal="left">
+        <p class="eyebrow">Een haalbare stap is genoeg</p>
+        <h2 id="stepTitle">Wat is jouw volgende stap?</h2>
+      </div>
+      <div class="chapter-content">
+        <article class="card" data-reveal="right">
+          <p class="card-label">Jouw project</p>
+          <h3>Een insectenhotel voor het schoolplein</h3>
+          <p><strong>Wat wil je leren?</strong> Welke insecten rond school leven en wat zij nodig hebben.</p>
+          <label class="progress-label" for="projectProgress">Voortgang: 40%</label>
+          <progress id="projectProgress" max="100" value="40">40%</progress>
+        </article>
+        <article class="card" data-reveal="right">
+          <p class="card-label">Eerstvolgende stap</p>
+          <h3>Twee vragen bedenken voor de boswachter</h3>
+          <p>Schrijf op wat je echt nog niet weet.</p>
+        </article>
+        <article class="card" data-reveal="up">
+          <p class="card-label">Kleine taak voor vandaag</p>
+          <label class="task"><input type="checkbox"> Foto’s maken van drie plekken op het plein</label>
+        </article>
+      </div>
+    </section>
+
+    <section class="chapter" aria-labelledby="upcomingTitle">
+      <div class="chapter-heading" data-reveal="left">
+        <p class="eyebrow">Op jouw moment</p>
+        <h2 id="upcomingTitle">Wat komt eraan?</h2>
+      </div>
+      <div class="chapter-content">
+        <article class="card" data-reveal="right">
+          <p class="card-label">Vandaag · 13:00</p>
+          <h3>Gesprek met je coach</h3>
+          <p>Bespreek je vragen en je planning.</p>
+        </article>
+        <article class="card" data-reveal="up">
+          <p class="card-label">Donderdag · 10:30</p>
+          <h3>Workshop natuurfotografie</h3>
+          <p>Leer kleine dieren goed in beeld brengen.</p>
+        </article>
+        <article class="card" data-reveal="right">
+          <p class="card-label">Over 2 weken</p>
+          <h3>Deadline insectenhotel</h3>
+          <p>Nog drie open stappen.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="chapter" aria-labelledby="inspirationTitle">
+      <div class="chapter-heading" data-reveal="left">
+        <p class="eyebrow">Wat maakt je nieuwsgierig?</p>
+        <h2 id="inspirationTitle">Laat je inspireren</h2>
+      </div>
+      <div class="chapter-content">
+        <article class="card" data-reveal="right">
+          <p class="card-label">Project van een leerling</p>
+          <h3>Nachtleven in de schooltuin</h3>
+          <p>Welke dieren komen tevoorschijn als wij naar huis zijn?</p>
+        </article>
+        <article class="card" data-reveal="up">
+          <p class="card-label">Idee</p>
+          <h3>Teken wat je onderweg ontdekt</h3>
+          <p>Maak een veldboek met schetsen, geluiden en vragen.</p>
+        </article>
+        <details class="card" data-reveal="right">
+          <summary>Heb je hulp nodig?</summary>
+          <p>Praat met je coach of denk met Sammie na over één kleine volgende stap.</p>
+        </details>
+      </div>
+    </section>
+
+    <p class="end-note" data-reveal="up">Alle gegevens op deze pagina zijn fictief. Er wordt niets opgeslagen.</p>
+  </main>
+
+  <script src="js/jungle-scene.js"></script>
+  <script src="overview-prototype.js"></script>
+</body>
+</html>

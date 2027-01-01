@@ -73,6 +73,10 @@ if (powerPagesAccess.mode === "demo" && localStorage.getItem("agora-demo-profile
     lastName: selectedProfile.lastName,
     salutation: selectedProfile.salutation,
     grade: selectedProfile.grade,
+    level: selectedProfile.level,
+    coachGroup: selectedProfile.coachGroup,
+    level: selectedProfile.level,
+    coachGroup: selectedProfile.coachGroup,
   };
 }
 const app = document.querySelector("#app");
@@ -93,8 +97,6 @@ const overviewOverlaySlider = document.querySelector("#overviewOverlaySlider");
 const overviewOverlayValue = document.querySelector("#overviewOverlayValue");
 const accountName = document.querySelector("#accountName");
 const authAction = document.querySelector("#authAction");
-const demoProfileSelect = document.querySelector("#demoProfileSelect");
-const profileRoleLabel = document.querySelector("#profileRoleLabel");
 const profileIconButton = document.querySelector("#profileIconButton");
 const focusWidget = document.querySelector("#focusWidget");
 const focusButton = document.querySelector("#focusButton");
@@ -176,13 +178,15 @@ let assistantRequestPending = false;
 
 function updateAuthControls() {
   if (powerPagesAccess.mode === "demo") {
-    accountName.hidden = true;
+    accountName.hidden = false;
     authAction.hidden = true;
-    const profilePicker = document.querySelector("#demoProfilePicker");
-    profilePicker.hidden = false;
-    profileRoleLabel.textContent = powerPagesAccess.role === "admin" ? "Beheerder" : powerPagesAccess.role === "coach" ? "Coach" : "Leerling";
-    demoProfileSelect.innerHTML = `<optgroup label="Beheerder">${demoProfiles.filter((profile) => profile.role === "admin").map((profile) => `<option value="${profile.id}" ${profile.id === powerPagesAccess.userName ? "selected" : ""}>${profile.name}</option>`).join("")}</optgroup><optgroup label="Coaches">${demoProfiles.filter((profile) => profile.role === "coach").map((profile) => `<option value="${profile.id}" ${profile.id === powerPagesAccess.userName ? "selected" : ""}>${profile.name}</option>`).join("")}</optgroup><optgroup label="Leerlingen">${demoProfiles.filter((profile) => profile.role === "student").map((profile) => `<option value="${profile.id}" ${profile.id === powerPagesAccess.userName ? "selected" : ""}>${profile.name}</option>`).join("")}</optgroup>`;
     const selectedProfile = findDemoProfile(powerPagesAccess.userName);
+    let identityText = "";
+    if (selectedProfile.role === "admin") identityText = `Beheerder ${selectedProfile.lastName}`;
+    else if (selectedProfile.role === "coach") identityText = `Coach ${selectedProfile.coachGroup} ${selectedProfile.lastName}`;
+    else identityText = `${selectedProfile.firstName} ${selectedProfile.grade} ${selectedProfile.level}`;
+    accountName.textContent = identityText;
+    accountName.hidden = false;
     profileIconButton.innerHTML = `<span class="profile-avatar" role="img" aria-label="Avatar van ${escapeHtml(selectedProfile.name)}">${escapeHtml(selectedProfile.avatar)}</span>`;
     profileIconButton.setAttribute("aria-label", `Profiel en instellingen voor ${selectedProfile.name}`);
     profileIconButton.title = `Profiel en instellingen voor ${selectedProfile.name}`;
@@ -190,7 +194,6 @@ function updateAuthControls() {
   }
 
   accountName.hidden = !powerPagesAccess.displayName;
-  document.querySelector("#demoProfilePicker").hidden = true;
   profileIconButton.innerHTML = `<span class="profile-avatar" role="img" aria-label="Profielavatar">🧑</span>`;
   const roleLabel = powerPagesAccess.role === "admin" ? "Beheerder" : powerPagesAccess.role === "coach" ? "Coach" : powerPagesAccess.role === "student" ? "Leerling" : "";
   accountName.textContent = [powerPagesAccess.displayName, roleLabel].filter(Boolean).join(" · ");
@@ -207,7 +210,9 @@ const profileLogin = document.querySelector("#profileLogin");
 const profileLoginOptions = document.querySelector("#profileLoginOptions");
 
 function roleLabelForProfile(profile) {
-  return profile.role === "admin" ? "Beheerder" : profile.role === "coach" ? "Coach" : "Leerling";
+  if (profile.role === "admin") return "Beheerder";
+  if (profile.role === "coach") return `Coach ${profile.coachGroup}`;
+  return `Leerling, ${profile.grade} ${profile.level}`;
 }
 
 function syncProfileLogin(access = powerPagesAccess) {
@@ -1032,7 +1037,12 @@ function homePage() {
   const nextTodoIndex = todos.findIndex((todo) => !todo.done);
   const nextTodo = nextTodoIndex >= 0 ? todos[nextTodoIndex] : null;
   const nextMilestone = mainChallenge?.milestones?.find((milestone) => !milestone.done);
-  const checkinLabels = { good: "Goed", okay: "Gaat wel", stuck: "Ik loop vast" };
+  const checkinOptions = [
+    { value: "good", label: "Goed", emoji: "😊" },
+    { value: "okay", label: "Gaat wel", emoji: "😌" },
+    { value: "stuck", label: "Ik loop vast", emoji: "🫤" },
+  ];
+  const checkinLabels = Object.fromEntries(checkinOptions.map((option) => [option.value, option.label]));
   const checkin = wellbeingCheckin?.date === today ? wellbeingCheckin : null;
   const upcomingDeadlines = activeChallenges
     .filter((challenge) => challenge.end)
@@ -1085,25 +1095,25 @@ function homePage() {
   const nextWorkshop = workshops.find((workshop) => workshop.date >= today);
   const estimatedWeeklyGoal = !weeklyGoalConfigured && Boolean(mainChallenge?.learning);
 
-  return `<div class="welcome-journey">
-    <header class="journey-intro">
-      <p class="eyebrow">${safeDate(today, { weekday: "long", day: "numeric", month: "long" })}</p>
-      <h1>${escapeHtml(formatGreeting(powerPagesAccess))} <span aria-hidden="true">🌿</span></h1>
-      <p>Elke kleine stap brengt je dichter bij iets groots.</p>
-    </header>
+  return `<div class="welcome-journey checkin-first-sequence">
+    <div class="journey-group" role="group" aria-labelledby="journeyToday">
+    <p class="journey-group-title" id="journeyToday" data-overview-gate="2">Vandaag</p>
 
-    <section class="journey-chapter journey-checkin" aria-labelledby="wellbeingTitle">
-      <div class="journey-chapter-heading"><span aria-hidden="true">01</span><div><p class="eyebrow">Even bij jezelf inchecken</p><h2 id="wellbeingTitle" tabindex="-1">Hoe gaat het met je?</h2></div></div>
+    <section class="journey-chapter journey-checkin" aria-labelledby="wellbeingTitle" data-overview-step="1">
+      <div class="journey-chapter-heading"><h2 id="wellbeingTitle" tabindex="-1">Hoe gaat het met je?</h2></div>
+      <div class="journey-chapter-body">
       <div class="journey-checkin-content">
         <p class="journey-privacy-note">Je check-in blijft op dit apparaat en is alleen voor jou.</p>
         ${checkin
-          ? `<div class="wellbeing-saved" role="status"><span>Vandaag voel je je: <strong>${checkinLabels[checkin.mood]}</strong></span><button class="text-button" type="button" data-action="edit-wellbeing">Aanpassen</button></div>${checkin.mood === "stuck" ? `<div class="wellbeing-support"><p>Je hoeft het niet alleen op te lossen.</p><button class="secondary-button" type="button" data-action="assistant-help" data-prompt="Ik loop vast. Help me één kleine volgende stap te bedenken.">Denk mee met Sammie</button><button class="text-button" type="button" data-route="coaching">Praat met je coach</button></div>` : ""}`
-          : `<form class="wellbeing-form" data-form="wellbeing"><fieldset class="wellbeing-options"><legend class="sr-only">Kies hoe het vandaag met je gaat</legend>${Object.entries(checkinLabels).map(([value, label]) => `<label><input type="radio" name="mood" value="${value}" required><span>${label}</span></label>`).join("")}</fieldset><button class="small-button" type="submit">Check-in opslaan</button></form>`}
+          ? `<div class="wellbeing-saved" role="status"><span>Vandaag voel je je: <strong>${checkinLabels[checkin.mood] || "Onbekend"}</strong></span><button class="text-button" type="button" data-action="edit-wellbeing">Aanpassen</button></div>${checkin.mood === "stuck" ? `<div class="wellbeing-support"><p>Je hoeft het niet alleen op te lossen.</p><button class="secondary-button" type="button" data-action="assistant-help" data-prompt="Ik loop vast. Help me één kleine volgende stap te bedenken.">Denk mee met Sammie</button><button class="text-button" type="button" data-route="coaching">Praat met je coach</button></div>` : ""}`
+          : `<div class="wellbeing-form"><fieldset class="wellbeing-options"><legend class="sr-only">Kies hoe het vandaag met je gaat</legend>${checkinOptions.map((option) => `<label><input type="radio" name="mood" value="${option.value}" required><span><span class="checkin-emoji" aria-hidden="true">${option.emoji}</span><span>${option.label}</span></span></label>`).join("")}</fieldset></div><p class="checkin-scroll-hint" aria-hidden="true"><span>Neem even een moment</span><span>Toch overslaan? Scroll dan naar beneden <span aria-hidden="true">↓</span></span></p>`}
+      </div>
       </div>
     </section>
 
-    <section class="journey-chapter journey-next" aria-labelledby="todayPlanTitle">
-      <div class="journey-chapter-heading"><span aria-hidden="true">02</span><div><p class="eyebrow">Een haalbare stap is genoeg</p><h2 id="todayPlanTitle">Wat is jouw volgende stap?</h2></div></div>
+    <section class="journey-chapter journey-next" aria-labelledby="todayPlanTitle" data-overview-step="2">
+      <div class="journey-chapter-heading"><h2 id="todayPlanTitle">Wat is jouw volgende stap?</h2></div>
+      <div class="journey-chapter-body">
       <article class="journey-step-card">
         ${mainChallenge
           ? `<div class="journey-project-heading"><span class="welcome-project-icon" aria-hidden="true">${escapeHtml(mainChallenge.icon || "🌱")}</span><div><span class="welcome-card-label">Jouw project</span><h3 data-address-preserve>${escapeHtml(mainChallenge.title)}</h3></div></div><p class="welcome-learning-goal"><strong>Wat wil je leren?</strong><span data-address-preserve>${escapeHtml(mainChallenge.learning || mainChallenge.description || "Kies een leerdoel waar je deze week aan wilt werken.")}</span></p><div class="welcome-progress-row"><div class="progress-track"><span class="progress-fill" style="width:${Math.max(0, Math.min(100, Number(mainChallenge.progress) || 0))}%"></span></div><span>${Math.max(0, Math.min(100, Number(mainChallenge.progress) || 0))}%</span></div><div class="journey-next-action"><span class="welcome-next-label">Eerstvolgende stap</span><p class="welcome-next-step" data-address-preserve>${escapeHtml(nextMilestone?.title || nextTodo?.text || "Je hebt alle stappen afgerond. Kies een nieuw doel of vier je succes.")}</p><button class="primary-button" type="button" data-route="challenge:${escapeHtml(mainChallenge.id)}">Ga verder met je project <span aria-hidden="true">→</span></button></div>`
@@ -1114,27 +1124,25 @@ function homePage() {
           : ""}
         <details class="journey-weekly-goal"><summary>${weeklyGoal ? "Mijn focusdoel voor deze week aanpassen" : "Een focusdoel voor deze week instellen"}</summary><form data-form="weekly-goal"><label for="weeklyLearningGoal">Mijn focusdoel voor deze week</label><div><input id="weeklyLearningGoal" name="goal" type="text" maxlength="180" value="${escapeHtml(weeklyGoal)}" placeholder="${estimatedWeeklyGoal ? "Kies een kleiner weekdoel…" : "Bijvoorbeeld: ik bereid twee interviewvragen voor"}"><button class="small-button" type="submit">Bewaar doel</button></div>${estimatedWeeklyGoal ? `<small>Suggestie op basis van je challenge; pas dit gerust aan.</small>` : ""}</form></details>
       </article>
+      </div>
     </section>
 
-    <section class="journey-chapter journey-help" aria-labelledby="stuckTitle">
-      <div class="journey-chapter-heading"><span aria-hidden="true">03</span><div><p class="eyebrow">Je hoeft het niet alleen te doen</p><h2 id="stuckTitle">Heb je hulp nodig?</h2></div></div>
-      <div class="journey-help-card"><h3>Waar loop je vast?</h3><p>Als je even vastloopt, kun je rustig ontdekken wat jou verder helpt.</p><details class="journey-help-options"><summary>Bekijk manieren om hulp te krijgen</summary><div class="journey-help-list">
-        <button type="button" data-action="assistant-help" data-prompt="Ik loop vast met mijn schoolwerk. Help me één haalbare volgende stap te kiezen."><span aria-hidden="true">♡</span><span><strong>Praat met Sammie</strong><small>Denk samen na over een kleine volgende stap</small></span><span aria-hidden="true">→</span></button>
-        <button type="button" data-route="coaching"><span aria-hidden="true">☼</span><span><strong>Praat met je coach</strong><small>Bespreek waar je tegenaan loopt</small></span><span aria-hidden="true">→</span></button>
-        <button type="button" data-route="inspiration"><span aria-hidden="true">✧</span><span><strong>Doe ideeën op</strong><small>Bekijk projecten en nieuwe mogelijkheden</small></span><span aria-hidden="true">→</span></button>
-        <button type="button" data-action="new-challenge"><span aria-hidden="true">＋</span><span><strong>Kies een nieuwe uitdaging</strong><small>Begin iets dat je nieuwsgierig maakt</small></span><span aria-hidden="true">→</span></button>
-        <button type="button" data-route="agenda"><span aria-hidden="true">▦</span><span><strong>Bekijk je planning</strong><small>Maak ruimte voor je volgende stap</small></span><span aria-hidden="true">→</span></button>
-      </div></details></div>
-    </section>
+    </div>
 
-    <section class="journey-chapter journey-upcoming" aria-labelledby="upcomingTitle">
-      <div class="journey-chapter-heading"><span aria-hidden="true">04</span><div><p class="eyebrow">Op jouw moment</p><h2 id="upcomingTitle">Wat komt eraan?</h2></div><button class="text-button" type="button" data-route="agenda">Open agenda →</button></div>
+    <div class="journey-group" role="group" aria-labelledby="journeyAhead">
+    <p class="journey-group-title" id="journeyAhead" data-overview-gate="4">Vooruitkijken</p>
+
+    <section class="journey-chapter journey-upcoming" aria-labelledby="upcomingTitle" data-overview-step="4">
+      <div class="journey-chapter-heading"><h2 id="upcomingTitle">Wat komt eraan?</h2><button class="text-button" type="button" data-route="agenda">Open agenda →</button></div>
+      <div class="journey-chapter-body">
       <div class="journey-upcoming-list">${upcomingItems.map((item) => `<article class="welcome-upcoming-item"><span class="welcome-upcoming-date">${escapeHtml(item.label)}</span><div><strong data-address-preserve>${escapeHtml(item.title)}</strong><small data-address-preserve>${item.time ? `${escapeHtml(item.time)} · ` : ""}${escapeHtml(item.type)}${item.status ? ` · ${item.status.remainingSteps} open ${item.status.remainingSteps === 1 ? "stap" : "stappen"}, ${item.status.workdaysLeft} werkdagen beschikbaar` : ""}</small></div>${item.status ? `<span class="deadline-pill ${item.status.className}">${item.status.label}</span>` : ""}</article>`).join("") || `<p class="empty-note">Er staan geen afspraken of deadlines op korte termijn.</p>`}</div>
       ${upcomingDeadlines.length ? `<p class="welcome-risk-note">Deadline-indicatie is een schatting op basis van open stappen en ingestelde werkdagen, geen ureninschatting.</p>` : ""}
+            </div>
     </section>
 
-    <section class="journey-chapter journey-inspiration" aria-labelledby="inspirationTitle">
-      <div class="journey-chapter-heading"><span aria-hidden="true">05</span><div><p class="eyebrow">Ontdek wat je nieuwsgierig maakt</p><h2 id="inspirationTitle">Laat je inspireren.</h2></div><button class="text-button" type="button" data-route="inspiration">Meer inspiratie →</button></div>
+    <section class="journey-chapter journey-inspiration" aria-labelledby="inspirationTitle" data-overview-step="5">
+      <div class="journey-chapter-heading"><h2 id="inspirationTitle">Laat je inspireren.</h2><button class="text-button" type="button" data-route="inspiration">Meer inspiratie →</button></div>
+      <div class="journey-chapter-body">
       <div class="journey-stories">${inspirationPicks.map((item) => `<article class="journey-story"><span class="welcome-inspiration-icon" aria-hidden="true">${item.icon}</span><div><span class="welcome-card-label">Project van een leerling</span><h3 data-address-preserve>${escapeHtml(item.title)}</h3><p data-address-preserve>${escapeHtml(item.text)}</p><small data-address-preserve>${escapeHtml(item.author)}</small></div></article>`).join("")}
         <article class="journey-story journey-workshop"><span class="welcome-inspiration-icon" aria-hidden="true">🧭</span><div><span class="welcome-card-label">${nextWorkshop ? `Workshop · ${safeDate(nextWorkshop.date, { weekday: "short", day: "numeric", month: "short" })}` : "Samen ontdekken"}</span><h3>${nextWorkshop ? escapeHtml(nextWorkshop.title) : "Probeer een workshop"}</h3><p>${nextWorkshop ? escapeHtml(nextWorkshop.text) : "Bekijk activiteiten en ontdek wie je daarbij kan helpen."}</p><button class="text-button" type="button" data-route="workshops">Bekijk workshops →</button></div></article>
       </div>
@@ -1143,7 +1151,9 @@ function homePage() {
         <section><h3>Een bericht van je coach</h3>${recentFeedback ? `<p class="welcome-coach-quote" data-address-preserve>“${escapeHtml(recentFeedback.text)}”</p><small data-address-preserve>Bij ${escapeHtml(recentFeedback.challengeTitle)} · ${escapeHtml(recentFeedback.date)}</small>` : `<p class="welcome-extra-copy">Coachfeedback bij je challenges verschijnt hier zodra die beschikbaar is.</p>`}<button class="text-button" type="button" data-route="coaching">Coach & feedback →</button></section>
         <section><h3>Mijn netwerk</h3><p class="welcome-extra-copy">Je coach en workshopbegeleiders kunnen met je meedenken. Via Berichten vind je de mensen met wie je samenwerkt.</p><div class="welcome-network-actions"><button class="text-button" type="button" data-route="coaching">Coach Marit →</button><button class="text-button" type="button" data-route="messages">Berichten →</button></div></section>
       </div></details>
+      </div>
     </section>
+    </div>
   </div>`;
 }
 
@@ -2478,6 +2488,15 @@ function openProfileSettingsModal() {
   `).join("");
   modalReturnFocus = document.activeElement;
   modalRoot.innerHTML = `<div class="modal-backdrop" data-action="backdrop-close"><section class="modal profile-settings-modal" role="dialog" aria-modal="true" aria-labelledby="profileSettingsTitle" aria-describedby="profileSettingsDescription" tabindex="-1"><div class="modal-head"><div><h2 id="profileSettingsTitle">Profiel en instellingen</h2><p id="profileSettingsDescription">Bekijk je focuspunten en pas je persoonlijke agenda- en achtergrondinstellingen aan. Deze gegevens worden in dit profiel op deze browser opgeslagen.</p><p class="profile-focus-points"><strong>${new Intl.NumberFormat("nl-NL").format(focusPoints)}</strong><span>Focuspunten</span></p></div><button class="close-button" type="button" data-action="close-modal" aria-label="Profielinstellingen sluiten">×</button></div><form data-form="profile-settings"><div class="form-grid"><fieldset class="field full profile-backgrounds"><legend>Achtergrond</legend><p class="field-hint">Kies een rustige achtergrond.</p><div class="profile-background-options" role="group" aria-label="Achtergrond kiezen">${backgroundOptions}</div><label class="profile-background-all" for="profile-background-everywhere"><input id="profile-background-everywhere" type="checkbox" name="backgroundEverywhere" ${profileSettings.backgroundEverywhere ? "checked" : ""}><span>Achtergrond op alle subpagina's weergeven</span></label><label class="profile-overlay-setting" for="profile-overlay-slider"><span>Donkerte achtergrond</span><input id="profile-overlay-slider" name="overlayPercent" type="range" min="20" max="85" step="5" value="${profileSettings.overlayPercent}"><output id="profile-overlay-value" for="profile-overlay-slider">${profileSettings.overlayPercent}%</output></label></fieldset><fieldset class="field full profile-workdays" aria-describedby="profileWorkdaysDescription profileWorkdaysError"><legend>Werkdagen</legend><p id="profileWorkdaysDescription" class="field-hint">Deze dagen verschijnen in Werkweek en gelden als dagen waarop je taken kunt inplannen.</p><div class="profile-workday-options">${days.map(([day, label]) => `<label><input type="checkbox" name="workdays" value="${day}" ${profileSettings.workdays.includes(day) ? "checked" : ""}><span>${label}</span></label>`).join("")}</div><p id="profileWorkdaysError" class="form-error" role="alert" hidden>Kies minimaal één werkdag.</p></fieldset><div class="field full"><label for="profile-default-view">Standaard agendaweergave</label><select id="profile-default-view" name="defaultAgendaView"><option value="day" ${profileSettings.defaultAgendaView === "day" ? "selected" : ""}>Dag</option><option value="workweek" ${profileSettings.defaultAgendaView === "workweek" ? "selected" : ""}>Werkweek</option><option value="week" ${profileSettings.defaultAgendaView === "week" ? "selected" : ""}>Week</option></select></div></div><div class="modal-actions"><button class="secondary-button" type="button" data-action="close-modal">Annuleren</button><button class="primary-button" type="submit">Instellingen opslaan</button></div></form></section></div>`;
+  if (powerPagesAccess.mode === "demo") {
+    const modalHead = modalRoot.querySelector(".profile-settings-modal .modal-head");
+    const closeButton = modalHead.querySelector(".close-button");
+    const actions = document.createElement("div");
+    actions.className = "profile-settings-actions";
+    actions.innerHTML = `<button class="profile-logout-button" type="button" data-action="profile-logout" aria-label="Uitloggen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H10"/><path d="M14 8l4 4-4 4M18 12H9"/></svg><span>uitloggen</span></button>`;
+    closeButton.replaceWith(actions);
+    actions.prepend(closeButton);
+  }
   modalRoot.querySelector('input[name="workdays"]').focus();
 }
 
@@ -2812,6 +2831,12 @@ document.addEventListener("click", (event) => {
     openProfileSettingsModal();
     return;
   }
+  if (action.dataset.action === "profile-logout") {
+    localStorage.removeItem("agora-demo-profile");
+    closeModal();
+    window.location.reload();
+    return;
+  }
   if (action.dataset.action === "agenda-item-details") {
     openAgendaItemDetails(action.dataset.kind, action.dataset.date, action.dataset.time, Number(action.dataset.index), action);
     return;
@@ -2995,6 +3020,19 @@ document.addEventListener("input", (event) => {
 
 document.addEventListener("change", (event) => {
   if (event.target.matches("[data-portfolio-filter]")) updatePortfolioTable();
+});
+
+document.addEventListener("change", (event) => {
+  const radio = event.target.closest('input[type="radio"][name="mood"]');
+  if (!radio) return;
+  if (!["good", "okay", "stuck"].includes(radio.value)) return;
+  wellbeingCheckin = { date: dateKey(new Date()), mood: radio.value };
+  save("agora-wellbeing-checkin", wellbeingCheckin);
+  render();
+  window.scrollTo({ top: 0, behavior: "auto" });
+  window.dispatchEvent(new CustomEvent("agora-overview-reset-sequence"));
+  document.querySelector("#wellbeingTitle")?.focus({ preventScroll: true });
+  toast("Je check-in is opgeslagen op dit apparaat.");
 });
 
 document.addEventListener("submit", async (event) => {
@@ -3935,21 +3973,6 @@ themeToggle.addEventListener("click", () => {
   const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   localStorage.setItem("agora-theme", theme);
   setTheme(theme);
-});
-demoProfileSelect.addEventListener("change", () => {
-  const selectedProfile = findDemoProfile(demoProfileSelect.value);
-  localStorage.setItem("agora-demo-profile", selectedProfile.id);
-  powerPagesAccess = {
-    ...powerPagesAccess,
-    role: selectedProfile.role,
-    displayName: selectedProfile.name,
-    userName: selectedProfile.id,
-    firstName: selectedProfile.firstName,
-    lastName: selectedProfile.lastName,
-    salutation: selectedProfile.salutation,
-    grade: selectedProfile.grade,
-  };
-  window.location.reload();
 });
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape" || !focusPanelOpen || modalRoot.querySelector('[role="dialog"]')) return;
