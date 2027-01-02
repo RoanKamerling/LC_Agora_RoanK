@@ -24,10 +24,11 @@ jobs:
 
       - name: Prepare static website
         run: |
-          mkdir -p dist/backgrounds
-          cp index.html styles.css favicon.ico dist/
+          mkdir -p dist/backgrounds/jungle-layers
+          cp index.html styles.css favicon.ico jungle-scene.css dist/
           cp -r js dist/
           cp backgrounds/*.jpg dist/backgrounds/
+          cp -r backgrounds/jungle-layers/. dist/backgrounds/jungle-layers/
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v6.0.0
